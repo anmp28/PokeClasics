@@ -1,0 +1,1838 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PokéClasics</title>
+  <meta name="description" content="PokéClasics: batallas Pokémon por turnos con estética clásica GB/GBC/GBA, sprites SpriteCollab, datos de PokéAPI en caché, Torre Batalla y audio retro." />
+  <meta property="og:title" content="PokéClasics" />
+  <meta property="og:description" content="Videojuego clásico de batallas Pokémon por turnos con motor táctico de 18 tipos, climas, Torre Batalla y Caja PC." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23111318'/%3E%3Crect x='3' y='3' width='10' height='5' fill='%23dc2626'/%3E%3Crect x='3' y='8' width='10' height='5' fill='%23f4f1e6'/%3E%3Crect x='3' y='7' width='10' height='2' fill='%23111318'/%3E%3Crect x='7' y='7' width='2' height='2' fill='%23f4f1e6'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles/theme.css" />
+  <link rel="stylesheet" href="./styles/menu.css" />
+  <link rel="stylesheet" href="./styles/battle.css" />
+  <meta name="google-site-verification" content="bzcJsG8gw_6ibcAX9W9eotSA7n5xCzFgAAqUY5ktr04" />
+</head>
+<body>
+  <canvas id="meadowBgCanvas" aria-hidden="true"></canvas>
+  <canvas id="snowCanvas" aria-hidden="true"></canvas>
+  <div id="shell">
+    <!-- BANNER DE AVISOS GLOBALES (SINCRONIZADO CON FIREBASE / LOCAL) -->
+    <div id="globalNoticeBanner" class="global-notice-banner notice-info" style="display:none;" role="region" aria-label="Aviso global">
+      <div class="global-notice-content">
+        <span class="global-notice-badge" id="globalNoticeBadge">INFO</span>
+        <span class="global-notice-text" id="globalNoticeText"></span>
+      </div>
+      <button class="global-notice-close" id="btnDismissGlobalNotice" type="button" aria-label="Cerrar aviso localmente" title="Cerrar aviso">✕</button>
+    </div>
+
+    <!-- RIBBON INFORMATIVO PARA MODO ADMIN (OMISIÓN DE MANTENIMIENTO) -->
+    <div id="adminBypassBanner" class="admin-bypass-banner" style="display:none;" role="status">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span class="admin-bypass-tag">MODO ADMIN ACTIVO</span>
+        <span id="adminBypassStatusText">Servidores en mantenimiento para jugadores. Estás en modo prueba.</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <button class="retro-btn sm confirm" id="btnOpenAdminPanelFromBypass" type="button">Panel Admin</button>
+        <button class="retro-btn sm" id="btnLogoutAdmin" type="button">Salir de Admin</button>
+      </div>
+    </div>
+
+    <header class="retro-box top-bar">
+      <div class="top-brand-zone">
+        <div class="brand-lockup" id="btnHome" role="button" tabindex="0" aria-label="Volver al menú principal">
+          <svg width="26" height="26" viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="2" y="2" width="12" height="6" fill="#dc2626"/>
+            <rect x="2" y="8" width="12" height="6" fill="#f4f1e6"/>
+            <rect x="2" y="7" width="12" height="2" fill="#070b14"/>
+            <rect x="6" y="6" width="4" height="4" fill="#f4f1e6" stroke="#070b14" stroke-width="1"/>
+          </svg>
+          <span class="brand-name">PokéClasics</span>
+          <span class="ver-tag">v1.5.0</span>
+        </div>
+
+        <button class="trainer-chip" id="btnHeaderProfile" type="button" title="Perfil de entrenador y ajustes">
+          <svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true">
+            <rect x="3" y="1" width="6" height="3" fill="#dc2626"/>
+            <rect x="3" y="4" width="6" height="3" fill="#fde68a"/>
+            <rect x="2" y="7" width="8" height="4" fill="#3b82f6"/>
+          </svg>
+          <span id="headerTrainerName">Entrenador</span>
+          <span class="tabular-nums" id="headerWinsMeta" style="color:#fde047;">0V</span>
+        </button>
+      </div>
+
+      <div class="top-controls">
+        <span class="coin-tag" title="Monedas">
+          <svg class="coin-icon" width="14" height="14" viewBox="0 0 12 12" aria-hidden="true">
+            <rect x="3" y="1" width="6" height="10" fill="#b45309"/>
+            <rect x="2" y="2" width="8" height="8" fill="#e6b800"/>
+            <rect x="1" y="3" width="10" height="6" fill="#e6b800"/>
+            <rect x="3" y="2" width="6" height="8" fill="#fde047"/>
+            <rect x="5" y="3" width="2" height="6" fill="#fffbeb"/>
+          </svg>
+          <span class="coin-label">MONEDAS</span>
+          <span class="coin-num tabular-nums" id="headerCoins">0</span>
+        </span>
+        <button class="coin-tag ticket-tag clickable" id="btnHeaderTickets" type="button" title="Ir a Ruleta Diaria">
+          <span class="coin-label">TICKETS</span>
+          <span class="coin-num tabular-nums" id="headerTickets">0</span>
+        </button>
+        <button class="coin-tag token-tag clickable" id="btnHeaderTokens" type="button" title="Ir a Tienda Especial">
+          <span class="coin-label">FICHAS</span>
+          <span class="coin-num tabular-nums" id="headerTokens">0</span>
+        </button>
+        <a class="retro-btn sm primary" href="https://www.youtube.com/@ancor28" target="_blank" rel="noopener noreferrer" title="Canal de YouTube @ancor28">YT</a>
+        <a class="retro-btn sm discord-btn" href="https://dsc.gg/pokeclasics" target="_blank" rel="noopener noreferrer" title="Discord oficial dsc.gg/pokeclasics">Discord</a>
+        <div class="audio-bar">
+          <button class="retro-btn sm" id="btnMute" type="button">AUDIO: ON</button>
+          <input type="range" id="volumeSlider" min="0" max="100" value="45" aria-label="Volumen" />
+        </div>
+        <button class="retro-btn sm" id="btnOpenChangelog" type="button">Changelog</button>
+        <button class="retro-btn sm" id="btnOpenSettings" type="button">Ajustes</button>
+        <button class="retro-btn sm" id="btnOpenCredits" type="button">Créditos</button>
+      </div>
+    </header>
+
+    <!-- MENU PRINCIPAL ESTILO POKÉSURVIVOR / MUNDO MISTERIOSO -->
+    <main id="screen-menu" class="screen active">
+      <div class="home-dashboard">
+        <!-- COLUMNA IZQUIERDA: JUGAR + DIFICULTAD + DESAFÍO SEMANAL + ACCESOS -->
+        <div class="home-col home-col-left">
+          <section class="retro-box pmd-card">
+            <div class="play-hero-wrap">
+              <button class="play-hero-btn" id="btnPlayMain" type="button">
+                <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                  <svg width="32" height="32" viewBox="0 0 16 16" aria-hidden="true" style="flex-shrink:0;">
+                    <rect x="2" y="2" width="12" height="6" fill="#ef4444"/>
+                    <rect x="2" y="8" width="12" height="6" fill="#f8fafc"/>
+                    <rect x="1" y="7" width="14" height="2" fill="#070b14"/>
+                    <rect x="6" y="6" width="4" height="4" fill="#fde047" stroke="#070b14" stroke-width="1"/>
+                  </svg>
+                  <div style="min-width:0;">
+                    <div class="play-hero-title">MODO HISTORIA</div>
+                    <div class="play-hero-sub" id="playHeroSub" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Aventura clásica · Profesor Oak y Kanto</div>
+                  </div>
+                </div>
+                <span style="font-size:1.15rem; font-weight:700; color:#fef08a;">▶</span>
+              </button>
+
+              <div class="play-sub-actions">
+                <button class="retro-btn sm confirm" id="btnInstantBattle" type="button">Rápida 3v3</button>
+                <button class="retro-btn sm" id="btnGoQuick" type="button">3v3 / 6v6</button>
+              </div>
+
+              <button class="retro-btn sm primary" id="btnContinueTower" type="button" style="display:none; width:100%; justify-content:space-between;">
+                <span>▶ CONTINUAR TORRE BATALLA</span>
+                <span class="ver-tag tabular-nums" id="btnContinueTowerFloor">Piso 1</span>
+              </button>
+            </div>
+
+            <div class="diff-selector-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:0.74rem;">
+                <strong style="color:#fde047; text-transform:uppercase;">Dificultad y Reglas</strong>
+                <span id="homeDiffLabel" style="color:#93c5fd;">Entrenador</span>
+              </div>
+              <div class="diff-pills" id="homeDifficultyPills">
+                <button class="diff-pill-btn" data-homediff="novice" type="button">Normal</button>
+                <button class="diff-pill-btn active" data-homediff="trainer" type="button">Difícil</button>
+                <button class="diff-pill-btn" data-homediff="champion" type="button">Pesadilla</button>
+                <button class="diff-pill-btn" data-homediff="broken" type="button">Mec. Rotas</button>
+              </div>
+              <p id="menuBrokenSummary" style="font-size:0.72rem; color:#dbeafe; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Reglas rotas activas: Clásico</p>
+            </div>
+          </section>
+
+          <section class="retro-box pmd-card">
+            <div class="pmd-card-head">
+              <h2 class="pmd-card-title">Desafío de la Semana</h2>
+              <span class="ver-tag tabular-nums" id="homeWeeklyCountdown">7d</span>
+            </div>
+            <div id="homeWeeklyChallengeBox" class="home-weekly-box"></div>
+          </section>
+
+          <section class="retro-box pmd-card" style="flex:1;">
+            <div class="pmd-card-head">
+              <h2 class="pmd-card-title">Menú Clásico</h2>
+              <span style="font-size:0.72rem; color:#93c5fd;" id="homeMenuRankTag">Kanto · 18 Tipos</span>
+            </div>
+            <div class="home-nav-grid">
+              <button class="home-tile-btn" id="btnGoStory" type="button">
+                <span class="home-tile-icon" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 12 12"><rect x="2" y="1" width="8" height="10" fill="#fde047"/><rect x="4" y="3" width="4" height="2" fill="#1e3a8a"/><rect x="4" y="6" width="4" height="3" fill="#dc2626"/></svg>
+                </span>
+                <span class="home-tile-copy">
+                  <span class="home-tile-title">Historia</span>
+                  <span class="home-tile-meta tabular-nums" id="menuStoryMeta">Prof. Oak</span>
+                </span>
+              </button>
+
+              <button class="home-tile-btn" id="btnGoBuilder" type="button">
+                <span class="home-tile-icon" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="4" fill="#ef4444"/><rect x="2" y="6" width="8" height="4" fill="#f8fafc"/><rect x="5" y="5" width="2" height="2" fill="#070b14"/></svg>
+                </span>
+                <span class="home-tile-copy">
+                  <span class="home-tile-title">Pokémon/PC</span>
+                  <span class="home-tile-meta tabular-nums" id="menuTeamSummary">1/6 listos</span>
+                </span>
+              </button>
+
+              <button class="home-tile-btn accent-gold" id="btnOpenShop" type="button">
+                <span class="home-tile-icon" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 12 12"><rect x="3" y="2" width="6" height="8" fill="#facc15"/><rect x="5" y="4" width="2" height="4" fill="#b45309"/></svg>
+                </span>
+                <span class="home-tile-copy">
+                  <span class="home-tile-title">Tienda</span>
+                  <span class="home-tile-meta coin-meta-num tabular-nums" id="menuCoinsMeta">0 monedas</span>
+                </span>
+              </button>
+
+              <button class="home-tile-btn" id="btnGoTower" type="button">
+                <span class="home-tile-icon" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 12 12"><rect x="4" y="1" width="4" height="10" fill="#93c5fd"/><rect x="2" y="4" width="8" height="7" fill="#60a5fa"/><rect x="5" y="7" width="2" height="4" fill="#070b14"/></svg>
+                </span>
+                <span class="home-tile-copy">
+                  <span class="home-tile-title">Torre Batalla</span>
+                  <span class="home-tile-meta tabular-nums" id="menuTowerRecord">Piso 0</span>
+                </span>
+              </button>
+
+              <button class="home-tile-btn accent-green" id="btnGoParty" type="button">
+                <span class="home-tile-icon" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 12 12"><rect x="1" y="3" width="10" height="6" fill="#4ade80"/><rect x="3" y="5" width="2" height="2" fill="#070b14"/><rect x="7" y="4" width="2" height="2" fill="#dc2626"/><rect x="8" y="6" width="2" height="2" fill="#facc15"/></svg>
+                </span>
+                <span class="home-tile-copy">
+                  <span class="home-tile-title">Modos Fiesta</span>
+                  <span class="home-tile-meta tabular-nums" id="menuPartyMeta">4 Arcades</span>
+                </span>
+              </button>
+
+              <button class="home-tile-btn" id="btnGoRoulette" type="button">
+                <span class="home-tile-icon" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" fill="#c084fc"/><rect x="4" y="4" width="4" height="4" fill="#facc15"/></svg>
+                </span>
+                <span class="home-tile-copy">
+                  <span class="home-tile-title">Ruleta Diaria</span>
+                  <span class="home-tile-meta tabular-nums" id="menuRouletteMeta">1 gratis</span>
+                </span>
+              </button>
+
+              <button class="home-tile-btn accent-teal" id="btnGoStreak" type="button">
+                <span class="home-tile-icon" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" fill="#2dd4bf"/><rect x="4" y="5" width="4" height="2" fill="#070b14"/><rect x="5" y="4" width="2" height="4" fill="#070b14"/></svg>
+                </span>
+                <span class="home-tile-copy">
+                  <span class="home-tile-title">Racha/Misión</span>
+                  <span class="home-tile-meta tabular-nums" id="menuStreakMeta">Día 1/7</span>
+                </span>
+              </button>
+
+              <button class="home-tile-btn" id="btnGoMultiplayer" type="button">
+                <span class="home-tile-icon" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 12 12"><rect x="1" y="3" width="4" height="6" fill="#60a5fa"/><rect x="7" y="3" width="4" height="6" fill="#f87171"/><rect x="5" y="5" width="2" height="2" fill="#fde047"/></svg>
+                </span>
+                <span class="home-tile-copy">
+                  <span class="home-tile-title">Online / Coop</span>
+                  <span class="home-tile-meta" id="menuMpMeta">1v1 · Coop 2v2</span>
+                </span>
+              </button>
+
+              <button class="home-tile-btn" id="btnOpenAchievements" type="button">
+                <span class="home-tile-icon" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 12 12"><rect x="3" y="2" width="6" height="5" fill="#facc15"/><rect x="5" y="7" width="2" height="3" fill="#facc15"/><rect x="3" y="10" width="6" height="1" fill="#facc15"/></svg>
+                </span>
+                <span class="home-tile-copy">
+                  <span class="home-tile-title">Logros/Rank</span>
+                  <span class="home-tile-meta tabular-nums" id="menuAchMeta">0/17</span>
+                </span>
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <!-- COLUMNA CENTRAL: NAVIDAD + TU COMPAÑERO -->
+        <div class="home-col home-col-center">
+          <div class="home-xmas-strip">
+            <div>
+              <div style="font-size:0.68rem; font-weight:700; color:#fecaca; text-transform:uppercase;">Evento Especial de Invierno</div>
+              <div class="home-xmas-timer tabular-nums" id="homeChristmasCountdown">Navidad en --d --:--:--</div>
+            </div>
+            <button class="retro-btn sm confirm" id="btnHomeXmasShortcut" type="button">Adviento</button>
+          </div>
+
+          <section class="retro-box pmd-card" style="flex:1;">
+            <div class="pmd-card-head">
+              <h2 class="pmd-card-title">Tu Compañero</h2>
+              <button class="retro-btn sm confirm" id="btnChangeCompanion" type="button">Cambiar</button>
+            </div>
+
+            <div class="companion-stage">
+              <div class="companion-main-slot">
+                <canvas id="menuSpriteLeft" class="title-sprite" width="128" height="128" aria-label="Tu Compañero"></canvas>
+              </div>
+              <div class="companion-side-slot">
+                <canvas id="menuSpriteRight" class="title-sprite-side" width="128" height="128" aria-label="Rival / Aliado"></canvas>
+              </div>
+            </div>
+
+            <div class="companion-summary-box">
+              <div class="companion-identity-row">
+                <img id="companionPortraitImg" class="portrait-mini" style="width:44px; height:44px;" alt="Retrato compañero" referrerpolicy="no-referrer" />
+                <div style="flex:1; min-width:0;">
+                  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <strong id="companionNameLevel" style="font-size:1.02rem; color:#fde047;">Bulbasaur · Nv.10</strong>
+                    <span class="ver-tag" id="companionShinyTag" style="display:none;">SHINY</span>
+                  </div>
+                  <div id="companionTypesRow" class="type-row" style="justify-content:flex-start; margin-top:3px;"></div>
+                </div>
+              </div>
+
+              <div id="companionAbilityItem" style="font-size:0.75rem; color:#dbeafe; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Objeto: Ninguno · Habilidad: Espesura</div>
+
+              <div class="companion-xp-row">
+                <div style="display:flex; justify-content:space-between; font-size:0.72rem; color:#93c5fd;">
+                  <span>Experiencia del Compañero</span>
+                  <span class="tabular-nums" id="companionXpText">0%</span>
+                </div>
+                <div class="companion-xp-track">
+                  <div class="companion-xp-fill" id="companionXpFill"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="info-block" style="display:flex; flex-direction:column; gap:4px; padding:7px 9px;">
+              <p style="font-size:0.76rem; font-weight:700; color:#fde047; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="cacheStatusText">Pokémon cargados en memoria local.</p>
+              <p style="font-size:0.74rem; color:#dbeafe; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="homeStatsLine">Victorias: 0 · Capturas: 0 · Racha: 1 día</p>
+              <div style="display:flex; gap:6px; margin-top:2px;">
+                <button class="retro-btn sm confirm" id="btnCompanionStory" type="button" style="flex:1;">Historia</button>
+                <button class="retro-btn sm" id="btnHomeTypeChart" type="button" style="flex:1;">18 Tipos</button>
+                <button class="retro-btn sm primary" id="btnCompanionTrain" type="button" style="flex:1;">Caos</button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- COLUMNA DERECHA: YOUTUBE + ADVIENTO + DISCORD Y SECRETOS -->
+        <div class="home-col home-col-right">
+          <section class="retro-box pmd-card home-yt-card" id="ytCommunitySection">
+            <div class="pmd-card-head">
+              <div>
+                <h2 class="pmd-card-title">YouTube · Último Vídeo</h2>
+              </div>
+              <a class="retro-btn sm primary" id="ytChannelLinkTop" href="https://www.youtube.com/@ancor28" target="_blank" rel="noopener noreferrer">@ancor28 ▶</a>
+            </div>
+
+            <div class="yt-videos-grid" id="ytVideosGrid"></div>
+
+            <div class="yt-subs-box">
+              <div class="yt-subs-header">
+                <div style="min-width:0;">
+                  <span style="font-size:0.68rem; color:#93c5fd; text-transform:uppercase; font-weight:700; display:block;">Cada 10 subs nuevos = código</span>
+                  <div class="yt-subs-count tabular-nums" id="ytSubsCount">21 Suscriptores</div>
+                </div>
+                <a class="retro-btn sm confirm" id="ytChannelLinkBottom" href="https://www.youtube.com/@ancor28" target="_blank" rel="noopener noreferrer">Suscribirse</a>
+              </div>
+
+              <span id="ytNextGoalText" class="tabular-nums" style="font-size:0.74rem; color:#dbeafe; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Siguiente código al llegar a 30 suscriptores.</span>
+
+              <div class="yt-progress-track">
+                <div class="yt-progress-fill" id="ytSubsProgressBar"></div>
+              </div>
+
+              <div class="yt-milestones" id="ytMilestonesList"></div>
+            </div>
+          </section>
+
+          <section class="retro-box pmd-card home-advent-card">
+            <div class="pmd-card-head">
+              <h2 class="pmd-card-title">Calendario de Adviento</h2>
+              <span class="ver-tag tabular-nums" id="menuAdventMeta">0/25 · 0 cajas</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <div style="font-size:0.76rem; color:#dbeafe; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="homeAdventTodayCopy">Regalo diario hasta 25 dic + Cajas.</div>
+              <span class="tabular-nums" id="homeAdventDailyClock" style="font-size:0.82rem; font-weight:700; color:#fde047; flex-shrink:0;">--:--:--</span>
+            </div>
+            <button class="retro-btn sm confirm" id="btnGoAdvent" type="button" style="width:100%;">Abrir Adviento y Cajas</button>
+          </section>
+
+          <section class="retro-box pmd-card" style="flex:1; justify-content:space-between;">
+            <div class="pmd-card-head">
+              <h2 class="pmd-card-title">Comunidad y Secretos</h2>
+              <span class="ver-tag tabular-nums" id="menuSecretsMeta">0/5</span>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px;">
+              <a class="retro-btn sm discord-btn" href="https://dsc.gg/pokeclasics" target="_blank" rel="noopener noreferrer">Discord 1v1</a>
+              <button class="retro-btn sm" id="btnOpenRiddles" type="button">Acertijos</button>
+              <button class="retro-btn sm confirm" id="btnHomeOpenCodes" type="button">Canjear Código</button>
+              <a class="retro-btn sm" href="./404.html" title="Explorar pista oculta 404">Ruta 404</a>
+            </div>
+            <p style="font-size:0.7rem; color:#cbd5e1; line-height:1.25;">
+              Hecho por: <strong>Ancor Montalvo Pena (anmp28)</strong> · Inspirado en <strong>PokéSurvivor / JPTER78</strong>
+            </p>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- MULTIJUGADOR ONLINE 1V1 & COOP 2V2 P2P -->
+    <section id="screen-multiplayer" class="screen">
+      <div class="retro-box panel">
+        <div class="panel-head">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <h2 class="panel-title">Multijugador P2P (1v1 y Coop 2v2)</h2>
+            <span class="ver-tag" id="mpTransportBadge">PEERJS + WEBRTC</span>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <a class="retro-btn sm" href="https://dsc.gg/pokeclasics" target="_blank" rel="noopener noreferrer" style="text-decoration:none; background:#312e81; border-color:#c7d2fe;">Discord: dsc.gg/pokeclasics</a>
+            <button class="retro-btn sm" id="btnMpTypeChart" type="button">18 Tipos</button>
+            <button class="retro-btn sm" id="btnBackFromMp" type="button">Menú</button>
+          </div>
+        </div>
+
+        <div class="mp-status-bar">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span class="p2p-badge st-idle" id="mpStatusBadge">DESCONECTADO</span>
+            <span id="mpStatusText" style="font-size:0.9rem; font-weight:600;">Listo para crear o unirte a una sala 1v1 o Cooperativo 2v2.</span>
+          </div>
+          <span class="ver-tag tabular-nums" id="mpPingTag" style="display:none; background:#0d1016; color:#86efac; border-color:#22a84a;">-- ms</span>
+        </div>
+
+        <div class="mp-grid">
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="info-block">
+              <h4>Tu Perfil y Conexión</h4>
+              <label class="field-label" style="margin-bottom:8px;">Nombre de Entrenador
+                <input class="retro-input" id="mpTrainerName" type="text" maxlength="14" placeholder="Entrenador" />
+              </label>
+
+              <div id="mpIdleActions" style="display:flex; flex-direction:column; gap:10px;">
+                <div style="background:#141820; border:2px solid #495266; padding:10px; display:flex; flex-direction:column; gap:8px;">
+                  <strong style="color:var(--gba-gold);">Opción A — Crear Sala (Host)</strong>
+                  <p style="font-size:0.82rem; color:#cbd5e1;">Genera un código corto para combatir 1v1 o jugar juntos en Cooperativo 2v2 contra jefes.</p>
+                  <button class="retro-btn confirm" id="btnMpCreateHost" type="button">Crear Sala (Host)</button>
+                </div>
+
+                <div style="background:#141820; border:2px solid #495266; padding:10px; display:flex; flex-direction:column; gap:8px;">
+                  <strong style="color:var(--gba-gold);">Opción B — Unirse a Sala (Invitado)</strong>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <input class="retro-input" id="mpJoinCodeInput" type="text" maxlength="48" placeholder="Código (ej. A7K9P2)" style="flex:1; min-width:140px; text-transform:uppercase;" />
+                    <button class="retro-btn primary" id="btnMpJoinGuest" type="button">Unirse</button>
+                  </div>
+                </div>
+
+                <div class="mp-manual-card" id="mpManualModeCard">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <strong style="font-size:0.84rem; color:#93c5fd;">Respaldo Directo (Sin servidor PeerJS)</strong>
+                    <button class="retro-btn sm" id="btnMpToggleManual" type="button" aria-expanded="false">Abrir SDP</button>
+                  </div>
+                  <div id="mpManualPanel" style="display:none; flex-direction:column; gap:8px; margin-top:8px;">
+                    <p style="font-size:0.78rem; color:#cbd5e1;">Si el servidor de señales falla o tu red bloquea PeerJS, intercambia tokens WebRTC directos con tu amigo.</p>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <button class="retro-btn sm confirm" id="btnMpManualHost" type="button">1. Generar Oferta (Host)</button>
+                      <button class="retro-btn sm" id="btnMpCopyManualOffer" type="button" style="display:none;">Copiar Oferta</button>
+                    </div>
+                    <textarea class="retro-input" id="mpManualOfferOut" rows="2" readonly placeholder="Aquí aparecerá tu token de oferta..." style="display:none; font-size:0.75rem;"></textarea>
+
+                    <label class="field-label" style="font-size:0.78rem;">Invitado: pega la Oferta y genera Respuesta
+                      <textarea class="retro-input" id="mpManualJoinInput" rows="2" placeholder="Pega token PC1:... del Host" style="font-size:0.75rem;"></textarea>
+                    </label>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <button class="retro-btn sm primary" id="btnMpManualAcceptOffer" type="button">2. Generar Respuesta (Guest)</button>
+                      <button class="retro-btn sm" id="btnMpCopyManualAnswer" type="button" style="display:none;">Copiar Respuesta</button>
+                    </div>
+                    <textarea class="retro-input" id="mpManualAnswerOut" rows="2" readonly placeholder="Aquí aparecerá tu respuesta..." style="display:none; font-size:0.75rem;"></textarea>
+
+                    <label class="field-label" id="mpManualAnswerWrap" style="display:none; font-size:0.78rem;">Host: pega la Respuesta del Invitado
+                      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <input class="retro-input" id="mpManualAnswerInput" type="text" placeholder="Pega token de respuesta PC1:..." style="flex:1; min-width:140px; font-size:0.75rem;" />
+                        <button class="retro-btn sm confirm" id="btnMpApplyManualAnswer" type="button">3. Conectar</button>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div id="mpActiveRoomCard" style="display:none; flex-direction:column; gap:10px;">
+                <div class="mp-room-code-box">
+                  <div>
+                    <span style="font-size:0.78rem; color:#93c5fd; text-transform:uppercase; font-weight:700;">Código de Sala</span>
+                    <div class="mp-code-text tabular-nums" id="mpRoomCodeDisplay">------</div>
+                  </div>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button class="retro-btn sm confirm" id="btnMpCopyCode" type="button">Copiar Código</button>
+                    <button class="retro-btn sm" id="btnMpCopyLink" type="button">Copiar Enlace</button>
+                  </div>
+                </div>
+                <p id="mpCopyFeedback" style="font-size:0.82rem; color:#86efac; min-height:1.1em;"></p>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button class="retro-btn sm confirm" id="btnMpReconnect" type="button" style="display:none;">Reconectar</button>
+                  <button class="retro-btn sm primary" id="btnMpLeaveRoom" type="button" style="flex:1;">Cerrar / Salir de Sala</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="info-block">
+              <h4>Reglas del Combate <span id="mpRulesOwnerTag" style="font-size:0.78rem; color:#93c5fd;">(Host)</span></h4>
+              <div class="form-grid" id="mpRulesGrid">
+                <label class="field-label">Modalidad P2P
+                  <select class="retro-select" id="mpOptMode">
+                    <option value="1v1" selected>Duelo 1v1 (Rival)</option>
+                    <option value="coop">Cooperativo 2v2 (Aliados vs Jefes)</option>
+                  </select>
+                </label>
+                <label class="field-label">Formato Equipo
+                  <select class="retro-select" id="mpOptFormat">
+                    <option value="3">3 contra 3 (2 en Coop)</option>
+                    <option value="6">6 contra 6</option>
+                  </select>
+                </label>
+                <label class="field-label">Nivel
+                  <select class="retro-select" id="mpOptLevel">
+                    <option value="50" selected>Nivel 50 (Equilibrado)</option>
+                    <option value="100">Nivel 100</option>
+                    <option value="free">Libre (Caja PC)</option>
+                  </select>
+                </label>
+                <label class="field-label">Escenario
+                  <select class="retro-select" id="mpOptArena">
+                    <option value="stadium" selected>Estadio Nocturno</option>
+                    <option value="grass">Hierba Alta</option>
+                    <option value="volcano">Cueva Volcán</option>
+                    <option value="ruins">Ruinas Antiguas</option>
+                    <option value="snow">Cumbre Nevada</option>
+                  </select>
+                </label>
+                <label class="field-label">Mecánicas
+                  <select class="retro-select" id="mpOptBroken">
+                    <option value="0" selected>Clásico (Justo)</option>
+                    <option value="1">Reglas Rotas (Todos)</option>
+                  </select>
+                </label>
+              </div>
+              <p id="mpModeHint" style="font-size:0.78rem; color:#93c5fd; margin-top:6px;">Combate clásico 1v1 sincronizado con reintentos automáticos.</p>
+            </div>
+
+            <div class="mp-ice-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <span style="font-size:0.8rem; color:#cbd5e1; font-weight:700;">Red / Servidor TURN opcional</span>
+                <button class="retro-btn sm" id="mpIceToggleBtn" type="button" aria-expanded="false">Configurar NAT</button>
+              </div>
+              <div id="mpIcePanel" style="display:none; flex-direction:column; gap:6px; margin-top:8px;">
+                <label class="field-label" style="font-size:0.76rem;">URL TURN/TURNS (opcional, separadas por coma)
+                  <input class="retro-input" id="mpIceTurnUrls" type="text" placeholder="turn:ejemplo.net:3478" />
+                </label>
+                <div class="form-grid">
+                  <label class="field-label" style="font-size:0.76rem;">Usuario TURN
+                    <input class="retro-input" id="mpIceTurnUser" type="text" placeholder="usuario" />
+                  </label>
+                  <label class="field-label" style="font-size:0.76rem;">Credencial TURN
+                    <input class="retro-input" id="mpIceTurnCred" type="password" placeholder="clave" />
+                  </label>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button class="retro-btn sm confirm" id="btnMpSaveIce" type="button">Guardar ICE</button>
+                  <button class="retro-btn sm" id="btnMpResetIce" type="button">Usar STUN Públicos</button>
+                </div>
+                <p id="mpIceFeedback" style="font-size:0.76rem; color:#86efac;"></p>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="info-block">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+                <h4 style="margin:0;">Tu Equipo (<span id="mpLocalCountLabel">0/3</span>)</h4>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button class="retro-btn sm" id="btnMpRandomTeam" type="button">Aleatorio</button>
+                  <button class="retro-btn sm" id="btnMpEditTeam" type="button">Caja PC</button>
+                </div>
+              </div>
+              <div class="mp-team-mini-grid" id="mpLocalTeamList"></div>
+            </div>
+
+            <div class="info-block" style="flex:1; display:flex; flex-direction:column; gap:8px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <h4 style="margin:0;" id="mpRivalHeader">Compañero / Rival (Esperando conexión...)</h4>
+                <span class="ver-tag" id="mpRivalReadyBadge" style="display:none;">NO LISTO</span>
+              </div>
+              <div class="mp-team-mini-grid" id="mpRivalTeamList">
+                <p style="font-size:0.84rem; color:#94a3b8;">Comparte tu código o entra en <a href="https://dsc.gg/pokeclasics" target="_blank" rel="noopener noreferrer" style="color:#93c5fd;">dsc.gg/pokeclasics</a> para buscar pareja o rival.</p>
+              </div>
+
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:auto; padding-top:6px;">
+                <button class="retro-btn confirm" id="btnMpGuestReady" type="button" style="display:none; flex:1;">Marcar Listo</button>
+                <button class="retro-btn primary" id="btnMpStartBattle" type="button" style="display:none; flex:1;" disabled>¡Iniciar Combate!</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EVENTO NAVIDAD Y ADVIENTO -->
+    <section id="screen-advent" class="screen">
+      <div class="retro-box panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Evento de Navidad y Calendario de Adviento</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="retro-btn sm" id="btnAdventOpenShop" type="button">Comprar Cajas</button>
+            <button class="retro-btn sm" id="btnAdventOpenCodes" type="button">Canjear Códigos</button>
+            <button class="retro-btn sm" id="btnBackFromAdvent" type="button">Menú</button>
+          </div>
+        </div>
+
+        <div class="advent-timers-grid">
+          <div class="advent-timer-card">
+            <span style="font-size:0.84rem; font-weight:700; color:#1b3570; text-transform:uppercase;" id="christmasTitleLabel">Cuenta atrás hasta Navidad (25 de diciembre)</span>
+            <span class="advent-timer-value tabular-nums" id="christmasCountdown">--d --:--:--</span>
+          </div>
+          <div class="advent-timer-card">
+            <span style="font-size:0.84rem; font-weight:700; color:#1b3570; text-transform:uppercase;">Próximo regalo diario de Adviento</span>
+            <span class="advent-timer-value tabular-nums" id="adventDailyCountdown">--:--:--</span>
+          </div>
+        </div>
+
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+            <h3 style="color:var(--gba-gold); font-size:1rem;">Cajas Especiales de Navidad</h3>
+            <span style="font-size:0.82rem; color:#cbd5e1;">Consigue más en el Adviento, con códigos o en Tienda -&gt; Cajas Navidad.</span>
+          </div>
+          <div class="boxes-grid" id="christmasBoxesGrid"></div>
+        </div>
+
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+            <h3 style="color:var(--gba-gold); font-size:1rem;">Calendario de Adviento (Días 1 al 25 de Diciembre)</h3>
+            <span class="tabular-nums" id="adventDateStatus" style="font-size:0.84rem; color:#93c5fd;"></span>
+          </div>
+          <div class="advent-grid" id="adventCalendarGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RULETA DIARIA Y TICKETS -->
+    <section id="screen-roulette" class="screen">
+      <div class="retro-box panel">
+        <div class="panel-head">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <h2 class="panel-title">Ruleta Diaria PokéClasics</h2>
+            <span class="coin-tag ticket-tag">
+              <span class="coin-label">TICKETS</span>
+              <span class="coin-num tabular-nums" id="rouletteTicketsBalance">0</span>
+            </span>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <span class="ver-tag tabular-nums" id="rouletteFreeCountdown">Gratis en --:--:--</span>
+            <button class="retro-btn sm" id="btnBackFromRoulette" type="button">Menú</button>
+          </div>
+        </div>
+
+        <div class="roulette-grid">
+          <div class="roulette-stage">
+            <div class="wheel-wrap">
+              <div class="wheel-pointer" aria-hidden="true"></div>
+              <canvas id="rouletteWheelCanvas" width="320" height="320" aria-label="Ruleta de premios"></canvas>
+            </div>
+            <div style="display:flex; flex-direction:column; align-items:center; gap:8px; width:100%;">
+              <span id="rouletteFreeStatus" style="font-size:0.9rem; font-weight:700; color:#86efac;">1 tirada diaria gratuita disponible</span>
+              <button class="retro-btn confirm" id="btnSpinRoulette" type="button" style="min-width:240px;">GIRAR GRATIS (1 HOY)</button>
+            </div>
+            <div id="rouletteResultCard" class="gba-window" style="display:none; width:100%; padding:10px 12px;">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <img id="rouletteRewardPortrait" class="portrait-mini" style="display:none; width:48px; height:48px;" alt="Premio Ruleta" referrerpolicy="no-referrer" />
+                <div>
+                  <strong id="rouletteResultTitle" style="color:#9e1c1c; display:block;">¡Premio!</strong>
+                  <span id="rouletteResultDesc" style="font-size:0.88rem;"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="info-block">
+              <h4>Premios de la Ruleta</h4>
+              <div class="roulette-legend" id="roulettePrizesList"></div>
+            </div>
+            <div class="info-block">
+              <h4>Cómo conseguir más Tickets de Ruleta</h4>
+              <ul>
+                <li><strong>1 Tirada Gratis diaria</strong> cada día natural al entrar.</li>
+                <li>Completa <strong>Misiones Diarias y Desafío Semanal</strong> o sube tu <strong>Racha Diaria</strong>.</li>
+                <li>Juega a los <strong>Modos de Fiesta / Minijuegos</strong> o sube rachas en <strong>Torre Batalla</strong>.</li>
+                <li>Canjea Fichas en la <strong>Tienda Especial</strong> o usa códigos en Ajustes (<code>ruleta</code>, <code>fiesta</code>, <code>jpter</code>).</li>
+              </ul>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+                <button class="retro-btn sm confirm" id="btnRouletteToStreak" type="button">Racha y Misiones</button>
+                <button class="retro-btn sm" id="btnRouletteToParty" type="button">Modos de Fiesta</button>
+                <button class="retro-btn sm" id="btnRouletteToSpecialShop" type="button">Tienda Especial</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODOS DE FIESTA Y MINIJUEGOS -->
+    <section id="screen-party" class="screen">
+      <div class="retro-box panel">
+        <div class="panel-head">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <h2 class="panel-title">Modos de Fiesta y Minijuegos</h2>
+            <span class="ver-tag" id="partyBonusBadge" style="display:none;">BONUS FIESTA +50% M</span>
+          </div>
+          <button class="retro-btn sm" id="btnBackFromParty" type="button">Menú</button>
+        </div>
+
+        <div class="party-hub-grid" id="partyHubGrid">
+          <div class="party-card">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                <strong style="color:var(--gba-gold); font-size:1.05rem;">1. ¿Quién es ese Pokémon?</strong>
+                <span class="ver-tag tabular-nums" id="silBestBadge">Récord: 0</span>
+              </div>
+              <p style="font-size:0.86rem; color:#cbd5e1; margin-top:6px;">Silueta oscura con cuenta atrás. Responde entre 4 opciones o escribiendo el nombre. Cada 3 aciertos seguidos da <strong>+1 Ticket</strong> y Fichas.</p>
+            </div>
+            <button class="retro-btn sm confirm" id="btnStartSilhouette" type="button">Jugar Siluetas</button>
+          </div>
+
+          <div class="party-card">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                <strong style="color:var(--gba-gold); font-size:1.05rem;">2. Batalla Caos / Aleatorio</strong>
+                <span class="ver-tag tabular-nums" id="chaosWinsBadge">Victorias: 0</span>
+              </div>
+              <p style="font-size:0.86rem; color:#cbd5e1; margin-top:6px;">Combate 3v3 con todas las mecánicas rotas activas donde cada turno mutan los tipos, climas, ataques o especies.</p>
+            </div>
+            <button class="retro-btn sm primary" id="btnStartChaos" type="button">Entrar al Caos</button>
+          </div>
+
+          <div class="party-card">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                <strong style="color:var(--gba-gold); font-size:1.05rem;">3. Duelo de Tipos Relámpago</strong>
+                <span class="ver-tag tabular-nums" id="duelBestBadge">Récord: 0</span>
+              </div>
+              <p style="font-size:0.86rem; color:#cbd5e1; margin-top:6px;">30 segundos contra reloj: elige el tipo súper eficaz frente al defensor para encadenar combos y ganar <strong>Tickets y Fichas</strong>.</p>
+            </div>
+            <button class="retro-btn sm confirm" id="btnStartTypeDuel" type="button">Iniciar 30s Blitz</button>
+          </div>
+
+          <div class="party-card">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                <strong style="color:var(--gba-gold); font-size:1.05rem;">4. Supervivencia Survivor</strong>
+                <span class="ver-tag tabular-nums" id="survBestBadge">Oleada máx: 0</span>
+              </div>
+              <p style="font-size:0.86rem; color:#cbd5e1; margin-top:6px;">Guiño a <strong>JPTER78 / PokéSurvivor</strong>: oleadas infinitas eligiendo 1 mejora o cura entre rondas. Da Tickets según aguantes.</p>
+            </div>
+            <button class="retro-btn sm primary" id="btnStartSurvivor" type="button">Iniciar Survivor</button>
+          </div>
+        </div>
+
+        <!-- Juego Siluetas Embebido -->
+        <div class="party-stage-box" id="partySilhouetteGame" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <strong style="color:var(--gba-gold); font-size:1.1rem;">¿Quién es ese Pokémon?</strong>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <span class="ver-tag tabular-nums" id="silStreakLabel">Racha: 0</span>
+              <span class="coin-tag ticket-tag" style="padding:2px 8px;">
+                <span class="coin-label">PREMIO</span>
+                <span class="coin-num tabular-nums" id="silRewardLabel">0 M</span>
+              </span>
+              <button class="retro-btn sm" id="btnSilStop" type="button">Salir</button>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.86rem;">
+            <span id="silHintText" style="color:#93c5fd;">¡Adivina antes de que termine el tiempo!</span>
+            <strong id="silTimerText" class="tabular-nums" style="color:#fde047;">12.0s</strong>
+          </div>
+          <div class="timer-track"><div class="timer-fill" id="silTimerBar"></div></div>
+
+          <div class="silhouette-frame">
+            <img id="silPokemonImg" class="silhouette-img is-hidden" alt="Silueta Pokémon" referrerpolicy="no-referrer" />
+          </div>
+
+          <div class="party-options-grid" id="silOptionsGrid"></div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input class="retro-input" id="silAnswerInput" type="text" placeholder="O escribe su nombre exacto..." style="flex:1; min-width:170px;" />
+            <button class="retro-btn sm confirm" id="btnSilSubmitText" type="button">Responder</button>
+          </div>
+
+          <div id="silFeedbackBox" class="gba-window" style="display:none; padding:10px 12px;">
+            <p id="silFeedbackText" style="font-weight:700;"></p>
+            <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:8px;">
+              <button class="retro-btn sm confirm" id="btnSilNextAction" type="button">Siguiente</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Juego Duelo de Tipos 30s Embebido -->
+        <div class="party-stage-box" id="partyDuelGame" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <strong style="color:var(--gba-gold); font-size:1.1rem;">Duelo de Tipos Relámpago (30s)</strong>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <span class="ver-tag tabular-nums" id="duelScoreLabel">Aciertos: 0</span>
+              <span class="combo-tag tabular-nums" id="duelComboLabel">Combo x1</span>
+              <strong class="tabular-nums" id="duelTimerText" style="color:#fde047;">30.0s</strong>
+              <button class="retro-btn sm" id="btnDuelStop" type="button">Salir</button>
+            </div>
+          </div>
+
+          <div class="timer-track"><div class="timer-fill" id="duelTimerBar"></div></div>
+
+          <div style="display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap; background:#141820; border:2px solid #3c475e; padding:12px;">
+            <img id="duelFoeImg" class="portrait-mini" style="width:68px; height:68px;" alt="Defensor" referrerpolicy="no-referrer" />
+            <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-start;">
+              <strong id="duelFoeName" style="font-size:1.15rem; color:#f4f1e6;">---</strong>
+              <div id="duelFoeTypes" class="type-row" style="justify-content:flex-start;"></div>
+              <span style="font-size:0.84rem; color:#93c5fd;">Pulsa el tipo de ataque <strong>SÚPER EFICAZ</strong> (x2 o x4):</span>
+            </div>
+          </div>
+
+          <div class="party-options-grid" id="duelOptionsGrid"></div>
+          <p id="duelFeedback" style="font-size:0.9rem; font-weight:700; min-height:1.3em; text-align:center; color:#fde047;"></p>
+          <div id="duelEndActions" style="display:none; justify-content:flex-end; gap:8px;">
+            <button class="retro-btn sm confirm" id="btnDuelReplay" type="button">Jugar de Nuevo</button>
+            <button class="retro-btn sm" id="btnDuelBackHub" type="button">Volver a Fiesta</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RACHA DIARIA Y MISIONES DE ACTIVIDAD -->
+    <section id="screen-streak" class="screen">
+      <div class="retro-box panel">
+        <div class="panel-head">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <h2 class="panel-title">Racha Diaria y Misiones</h2>
+            <span class="ver-tag tabular-nums" id="streakCountBadge">Racha: 1 día</span>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="retro-btn sm confirm" id="btnStreakToSpecialShop" type="button">Tienda Especial</button>
+            <button class="retro-btn sm" id="btnBackFromStreak" type="button">Menú</button>
+          </div>
+        </div>
+
+        <div class="info-block">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+            <div>
+              <h4 style="margin:0;">Racha Diaria de Entrada (Ciclo 7 Días)</h4>
+              <span id="streakNextCountdown" class="tabular-nums" style="font-size:0.8rem; color:#93c5fd;">Siguiente día en --:--:--</span>
+            </div>
+            <button class="retro-btn sm confirm" id="btnClaimStreakToday" type="button">Reclamar Día 1</button>
+          </div>
+          <div class="streak-grid" id="streakDaysGrid"></div>
+        </div>
+
+        <div class="info-block">
+          <h4>Desafío de la Semana (Rotativo)</h4>
+          <div id="weeklyChallengeBox"></div>
+        </div>
+
+        <div class="info-block">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+            <h4 style="margin:0;">Misiones Diarias de Actividad (3 al día)</h4>
+            <span style="font-size:0.8rem; color:#99f6e4;">Otorgan Fichas de Actividad y Tickets de Ruleta</span>
+          </div>
+          <div class="missions-grid" id="dailyMissionsGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTRO PROFESOR OAK -->
+    <section id="screen-oak" class="screen">
+      <div class="retro-box panel" style="gap:14px;">
+        <div class="panel-head">
+          <h2 class="panel-title">Laboratorio del Profesor Oak</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="retro-btn sm confirm" id="btnOakReplayPrologue" type="button">Ver Escena Prólogo</button>
+            <button class="retro-btn sm" id="btnSkipOak" type="button">Saltar al Menú</button>
+          </div>
+        </div>
+
+        <div class="oak-stage">
+          <div class="oak-portrait-box">
+            <svg width="112" height="112" viewBox="0 0 32 32" aria-label="Profesor Oak" style="image-rendering:pixelated;">
+              <rect width="32" height="32" fill="#1b263b"/>
+              <rect x="11" y="3" width="10" height="4" fill="#a8adb8"/>
+              <rect x="10" y="5" width="12" height="3" fill="#8b929e"/>
+              <rect x="11" y="7" width="10" height="8" fill="#f3c6a5"/>
+              <rect x="12" y="10" width="2" height="2" fill="#141619"/>
+              <rect x="18" y="10" width="2" height="2" fill="#141619"/>
+              <rect x="14" y="13" width="4" height="1" fill="#8c5442"/>
+              <rect x="9" y="15" width="14" height="13" fill="#f4f1e6"/>
+              <rect x="13" y="15" width="6" height="13" fill="#8f2929"/>
+              <rect x="14" y="15" width="4" height="4" fill="#d97706"/>
+              <rect x="7" y="16" width="3" height="9" fill="#e2dfd2"/>
+              <rect x="22" y="16" width="3" height="9" fill="#e2dfd2"/>
+              <rect x="7" y="25" width="3" height="3" fill="#f3c6a5"/>
+              <rect x="22" y="25" width="3" height="3" fill="#f3c6a5"/>
+            </svg>
+            <strong style="color:var(--gba-gold);">PROFESOR OAK</strong>
+          </div>
+
+          <div class="gba-window" style="padding:14px; min-height:130px; display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
+            <p class="dialog-copy" id="oakDialogText">¡Hola a todos! ¡Bienvenidos al mundo de los Pokémon!</p>
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+              <button class="retro-btn sm confirm" id="btnOakNext" type="button">Siguiente</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="oakStarterPanel" style="display:none; flex-direction:column; gap:10px;">
+          <h3 style="color:var(--gba-gold); font-size:1.1rem;">Elige tu primer Pokémon inicial:</h3>
+          <div class="starter-grid" id="oakStarterGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODO HISTORIA -->
+    <section id="screen-story" class="screen">
+      <div class="retro-box panel">
+        <div class="panel-head">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <h2 class="panel-title">Modo Historia — Kanto Clásico</h2>
+            <span class="ver-tag tabular-nums" id="storyProgressBadge">0/10</span>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="retro-btn sm" id="btnStoryTypeChart" type="button">Tabla 18 Tipos</button>
+            <button class="retro-btn sm" id="btnStoryHealTeam" type="button">Curar Equipo (Gratis)</button>
+            <button class="retro-btn sm" id="btnStoryOpenShop" type="button">Tienda</button>
+            <button class="retro-btn sm" id="btnStoryOpenBuilder" type="button">Caja PC</button>
+            <button class="retro-btn sm" id="btnBackFromStory" type="button">Menú</button>
+          </div>
+        </div>
+
+        <div class="gba-window" style="padding:8px 12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <span id="storyBannerInfo" style="font-weight:700; font-size:0.88rem;">Avanza por capítulos cinematográficos, captura Pokémon salvajes y conquista Kanto.</span>
+          <span id="storyBallCounts" class="tabular-nums" style="font-weight:700; color:#1b3570; font-size:0.86rem;">Poké Ball: 0 · Super: 0 · Master: 0</span>
+        </div>
+
+        <div class="story-champ-banner" id="storyChampBanner" style="display:none;">
+          ¡Has derrotado al Campeón de Kanto! Todos los capítulos y escenas quedan disponibles para repetir o buscar Shinies.
+        </div>
+
+        <div class="story-roster-strip" id="storyRoster"></div>
+        <div class="story-chapters-bar" id="storyChapterTabs"></div>
+        <div class="story-chapter-hero" id="storyChapterHero"></div>
+        <div class="story-grid" id="storyRoutesGrid"></div>
+      </div>
+    </section>
+
+    <!-- SELECCION POKEDEX / TORRE -->
+    <section id="screen-setup" class="screen">
+      <div class="split-grid">
+        <div class="retro-box panel">
+          <div class="panel-head">
+            <h2 class="panel-title" id="setupTitle">Pokédex — Selección</h2>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="retro-btn sm" id="btnSetupTypeChart" type="button">18 Tipos</button>
+              <button class="retro-btn sm" id="btnRandomTeam" type="button">Equipo Aleatorio</button>
+              <button class="retro-btn sm" id="btnClearTeam" type="button">Vaciar</button>
+            </div>
+          </div>
+
+          <div class="filter-row">
+            <input class="retro-input" id="pokedexSearch" type="search" placeholder="Nombre o número (ej. Tyranitar, 248)..." style="flex:1; min-width:170px;" />
+            <select class="retro-select" id="pokedexTypeFilter" aria-label="Filtrar por tipo">
+              <option value="">Todos los tipos</option>
+            </select>
+            <button class="retro-btn sm" id="btnFetchCustomPoke" type="button">Buscar PokéAPI</button>
+          </div>
+
+          <div class="dex-grid" id="pokedexGrid"></div>
+        </div>
+
+        <div class="retro-box panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Equipo (<span id="setupTeamCount">0</span>/<span id="setupTeamMax">3</span>)</h2>
+            <button class="retro-btn sm" id="btnBackFromSetup" type="button">Menú</button>
+          </div>
+
+          <div class="form-grid" id="quickOptionsGrid">
+            <label class="field-label">Formato
+              <select class="retro-select" id="optFormat">
+                <option value="3">3 contra 3</option>
+                <option value="6">6 contra 6</option>
+              </select>
+            </label>
+            <label class="field-label">IA Rival
+              <select class="retro-select" id="optDifficulty">
+                <option value="novice">Novato</option>
+                <option value="trainer" selected>Entrenador</option>
+                <option value="champion">Campeón</option>
+              </select>
+            </label>
+            <label class="field-label">Escenario
+              <select class="retro-select" id="optArena">
+                <option value="grass">Hierba Alta</option>
+                <option value="volcano">Cueva Volcán</option>
+                <option value="stadium">Estadio Nocturno</option>
+                <option value="ruins">Ruinas Antiguas</option>
+                <option value="snow">Cumbre Nevada</option>
+              </select>
+            </label>
+            <label class="field-label">Nivel
+              <select class="retro-select" id="optLevel">
+                <option value="50" selected>Nivel 50</option>
+                <option value="100">Nivel 100</option>
+                <option value="25">Nivel 25</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="slot-list" id="setupTeamList" style="flex:1; overflow-y:auto;"></div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:auto;">
+            <button class="retro-btn" id="btnEditInBuilder" type="button" style="flex:1;">Caja PC</button>
+            <button class="retro-btn primary" id="btnStartConfiguredBattle" type="button" style="flex:1;">Combate</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CAJA PC / TEAMBUILDER -->
+    <section id="screen-builder" class="screen">
+      <div class="split-grid">
+        <div class="retro-box panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Caja PC — Equipo</h2>
+            <button class="retro-btn sm" id="btnBackFromBuilder" type="button">Volver</button>
+          </div>
+          <div class="slot-list" id="builderTeamList"></div>
+          <div class="panel-head" style="margin-top:4px;">
+            <h3 class="panel-title" style="font-size:0.95rem;">Reserva PC (<span id="pcCountLabel">0</span>)</h3>
+          </div>
+          <div class="slot-list" id="builderPcList" style="max-height:175px; overflow-y:auto;"></div>
+          <div class="info-block" style="padding:8px;">
+            <h4 style="font-size:0.88rem;">Modificadores Rotos</h4>
+            <div id="brokenTogglesList" style="display:flex; gap:8px; flex-wrap:wrap; font-size:0.84rem;"></div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:auto;">
+            <button class="retro-btn sm confirm" id="btnAddPokeFromDex" type="button">+ Pokédex</button>
+            <button class="retro-btn sm" id="btnBuilderRandom" type="button">6 Aleatorios</button>
+            <button class="retro-btn sm primary" id="btnBuilderFight" type="button">Combatir</button>
+          </div>
+        </div>
+
+        <div class="retro-box panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Datos del Pokémon</h2>
+            <span id="builderSlotBadge" style="color:var(--gba-gold);">Slot 1</span>
+          </div>
+          <div id="builderEditorBody" style="display:flex; flex-direction:column; gap:10px; overflow-y:auto;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMBATE -->
+    <section id="screen-battle" class="screen">
+      <div class="battle-top-bar">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <strong id="battleModeLabel" style="color:var(--gba-gold);">COMBATE 3v3</strong>
+          <span>/</span>
+          <span id="battleTurnLabel" class="tabular-nums">TURNO 1</span>
+          <span>/</span>
+          <span id="battleWeatherLabel">CLIMA: DESPEJADO</span>
+          <span id="battleComboBadge" class="combo-tag" style="display:none;">COMBO x1.0</span>
+          <span id="battleP2PBadge" class="p2p-badge" style="display:none;">P2P</span>
+          <span id="battleCoopAllyBadge" class="p2p-badge coop-ally-badge" style="display:none;">ALIADO: ---</span>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button class="retro-btn sm" id="btnBattleTypeChart" type="button">Tabla Tipos</button>
+          <button class="retro-btn sm primary" id="btnQuitBattle" type="button">Huir</button>
+        </div>
+      </div>
+
+      <div class="arena arena-grass" id="arenaStage">
+        <div class="weather-tint" id="weatherTint"></div>
+        <canvas id="weatherCanvas"></canvas>
+        <div class="pad pad-enemy"></div>
+        <div class="pad pad-player"></div>
+
+        <!-- HUD Rival -->
+        <div class="gba-hud gba-hud-enemy">
+          <div class="hud-portrait-row">
+            <img id="enemyPortraitImg" class="hud-portrait" alt="Retrato rival" referrerpolicy="no-referrer" />
+            <div style="flex:1; min-width:0;">
+              <div class="hud-header-line">
+                <span id="enemyName" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">---</span>
+                <span id="enemyLvl" class="tabular-nums">Nv.50</span>
+              </div>
+              <div class="hp-shell">
+                <span class="hp-label">PS</span>
+                <div class="hp-track"><div class="hp-fill" id="enemyHpBar"></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="hud-footer-line">
+            <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
+              <span id="enemyStatusBadge"></span>
+              <span id="enemyTypeBadges" class="type-row"></span>
+            </div>
+            <div class="party-strip" id="enemyPartyDots"></div>
+          </div>
+          <div class="hud-stages-row" id="enemyStagesRow"></div>
+        </div>
+
+        <div class="sprite-holder holder-enemy" id="enemySpriteSlot">
+          <canvas id="enemySpriteImg" class="battle-sprite" width="160" height="160" aria-label="Pokémon rival"></canvas>
+        </div>
+
+        <div class="sprite-holder holder-player" id="playerSpriteSlot">
+          <canvas id="playerSpriteImg" class="battle-sprite" width="180" height="180" aria-label="Tu Pokémon"></canvas>
+        </div>
+
+        <!-- HUD Jugador -->
+        <div class="gba-hud gba-hud-player">
+          <div class="hud-portrait-row">
+            <img id="playerPortraitImg" class="hud-portrait" alt="Retrato jugador" referrerpolicy="no-referrer" />
+            <div style="flex:1; min-width:0;">
+              <div class="hud-header-line">
+                <span id="playerName" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">---</span>
+                <span id="playerLvl" class="tabular-nums">Nv.50</span>
+              </div>
+              <div class="hp-shell">
+                <span class="hp-label">PS</span>
+                <div class="hp-track"><div class="hp-fill" id="playerHpBar"></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="hud-footer-line">
+            <span id="playerHpText" class="tabular-nums">0/0</span>
+            <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
+              <span id="playerStatusBadge"></span>
+              <div class="party-strip" id="playerPartyDots"></div>
+            </div>
+          </div>
+          <div class="hud-stages-row" id="playerStagesRow"></div>
+          <div class="xp-shell"><div class="xp-fill" id="playerXpBar"></div></div>
+        </div>
+
+        <canvas id="fxCanvas"></canvas>
+      </div>
+
+      <div class="battle-deck">
+        <div class="gba-window dialog-panel" id="battleDialogBox" role="button" tabindex="0" aria-label="Diálogo de combate">
+          <p class="dialog-copy" id="battleDialogText">¡Comienza el combate!</p>
+          <span class="dialog-next" id="dialogPrompt">▼</span>
+        </div>
+
+        <div class="retro-box action-panel">
+          <!-- Menu Raíz GBA 2x2 -->
+          <div id="commandRootView" class="root-action-grid">
+            <button class="root-cmd-btn" id="btnCmdFight" type="button">1. LUCHAR</button>
+            <button class="root-cmd-btn" id="btnCmdBag" type="button">2. MOCHILA</button>
+            <button class="root-cmd-btn" id="btnCmdTeam" type="button">3. EQUIPO</button>
+            <button class="root-cmd-btn" id="btnCmdRun" type="button">4. HUIR</button>
+          </div>
+
+          <!-- Lista de 4 Movimientos -->
+          <div id="commandMovesView" style="display:none;">
+            <div class="moves-grid" id="movesGrid"></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+              <span id="playerItemBadge" style="font-size:0.84rem; color:#cbd5e1;">Objeto: Ninguno</span>
+              <button class="retro-btn sm" id="btnBackToRoot" type="button">Volver (Esc)</button>
+            </div>
+          </div>
+
+          <!-- Mochila / Captura / Análisis -->
+          <div id="commandBagView" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <strong style="color:var(--gba-gold);">MOCHILA Y POKÉDEX</strong>
+              <button class="retro-btn sm" id="btnCancelBag" type="button">Volver (Esc)</button>
+            </div>
+            <div class="bag-grid" id="bagGrid"></div>
+          </div>
+
+          <!-- Relevo de Equipo -->
+          <div id="commandSwitchView" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <strong style="color:var(--gba-gold);">ELIGE POKÉMON</strong>
+              <button class="retro-btn sm" id="btnCancelSwitch" type="button">Volver (Esc)</button>
+            </div>
+            <div class="switch-grid" id="switchGrid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL TIENDA -->
+  <div class="modal-backdrop" id="modal-shop" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+    <div class="retro-box modal-card">
+      <div class="modal-head">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <h2 id="shopTitle">Tienda PokéClasics</h2>
+          <span class="coin-tag" title="Monedas">
+            <svg class="coin-icon" width="14" height="14" viewBox="0 0 12 12" aria-hidden="true">
+              <rect x="3" y="1" width="6" height="10" fill="#b45309"/>
+              <rect x="2" y="2" width="8" height="8" fill="#e6b800"/>
+              <rect x="1" y="3" width="10" height="6" fill="#e6b800"/>
+              <rect x="3" y="2" width="6" height="8" fill="#fde047"/>
+              <rect x="5" y="3" width="2" height="6" fill="#fffbeb"/>
+            </svg>
+            <span class="coin-label">MONEDAS</span>
+            <span class="coin-num tabular-nums" id="shopCoinsLabel">0</span>
+          </span>
+          <span class="coin-tag token-tag" title="Fichas de Actividad">
+            <span class="coin-label">FICHAS</span>
+            <span class="coin-num tabular-nums" id="shopTokensLabel">0</span>
+          </span>
+        </div>
+        <button class="retro-btn sm modal-close" type="button">Cerrar</button>
+      </div>
+      <div class="modal-body">
+        <div class="shop-tabs" id="shopTabs">
+          <button class="retro-btn sm confirm" data-shoptab="broken" type="button">Mejoras Rotas</button>
+          <button class="retro-btn sm" data-shoptab="items" type="button">Objetos</button>
+          <button class="retro-btn sm" data-shoptab="bag" type="button">Mochila</button>
+          <button class="retro-btn sm" data-shoptab="gacha" type="button">Sobre Misterioso</button>
+          <button class="retro-btn sm" data-shoptab="christmas" type="button">Cajas Navidad</button>
+          <button class="retro-btn sm" data-shoptab="special" type="button">Tienda Especial</button>
+        </div>
+        <div id="specialShopHeaderBar" class="special-shop-bar" style="display:none;">
+          <span id="specialShopStreakInfo">Canjea con <strong>Fichas de Actividad</strong> (Racha actual: 1 día)</span>
+          <span class="ver-tag tabular-nums" id="specialShopRotationTimer" style="background:#2dd4bf;">Rotación en --:--:--</span>
+        </div>
+        <div id="shopFeedback" style="font-size:0.88rem; color:#86efac; min-height:1.2em;"></div>
+        <div class="shop-grid" id="shopGrid"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="retro-btn sm modal-close" type="button">Salir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL LOGROS -->
+  <div class="modal-backdrop" id="modal-achievements" role="dialog" aria-modal="true" aria-labelledby="achTitle">
+    <div class="retro-box modal-card">
+      <div class="modal-head">
+        <h2 id="achTitle">Logros (<span id="achProgressTitle">0/17</span>)</h2>
+        <button class="retro-btn sm modal-close" type="button">Cerrar</button>
+      </div>
+      <div class="modal-body" id="achievementsList"></div>
+      <div class="modal-foot">
+        <button class="retro-btn sm modal-close" type="button">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CHANGELOG -->
+  <div class="modal-backdrop" id="modal-changelog" role="dialog" aria-modal="true" aria-labelledby="changelogTitle">
+    <div class="retro-box modal-card">
+      <div class="modal-head">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <h2 id="changelogTitle">Changelog</h2>
+          <span class="ver-tag">v1.5.0</span>
+        </div>
+        <button class="retro-btn sm modal-close" type="button">Cerrar</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-block">
+          <h4>v1.5.0 — Banner Global, Mantenimiento en Tiempo Real (Firebase), Acceso Secreto y Coop P2P</h4>
+          <ul>
+            <li><strong>Banner superior de aviso global:</strong> Notificaciones globales en vivo sincronizadas mediante Firebase (o respaldo local) con estilos seleccionables (Info, Evento, Alerta) y cierre local.</li>
+            <li><strong>Cierre de servidores por mantenimiento:</strong> Bloqueo retro en tiempo real con mensaje personalizado y hora estimada de vuelta, protegiendo menús y combates P2P hasta su finalización.</li>
+            <li><strong>Seguridad y gestión del servidor:</strong> Panel de control protegido mediante hash criptográfico SHA-256 (Web Crypto API) para gestión remota de anuncios, servidores y herramientas en vivo.</li>
+            <li><strong>Panel de control y credenciales de Firebase:</strong> Conexión con Realtime Database y Firestore, prueba de conexión en vivo, publicación instantánea de anuncios y herramientas de depuración.</li>
+            <li><strong>Modo Historia cinematográfico y Cooperativo 2v2 P2P:</strong> Escenarios animados tipo película, barra de estado persistente entre combates, cooperativo aliado 2v2 y joystick virtual suave.</li>
+          </ul>
+        </div>
+        <div class="info-block">
+          <h4>v1.4.0 — Mejoras de Sprites PMDCollab y Escenas</h4>
+          <ul>
+            <li>Integración ampliada de retratos y sprites pixel-art de <strong>PMDCollab / SpriteCollab</strong> y PokéAPI en caché local.</li>
+            <li>Puesta en escena cinematográfica de capítulos con barras panorámicas, temblores y transiciones retro.</li>
+          </ul>
+        </div>
+        <div class="info-block">
+          <h4>v1.3.0 — Ruleta Diaria, Modos de Fiesta, Racha y Tienda Especial</h4>
+          <ul>
+            <li>Nueva <strong>Ruleta Diaria</strong> con animación de giro, luces y audio Web Audio API: 1 tirada gratis cada día natural, contador en tiempo real y tiradas extra con Tickets de Ruleta.</li>
+            <li>Nueva sección <strong>Modos de Fiesta / Minijuegos</strong> con 4 modos arcades: <em>¿Quién es ese Pokémon?</em> (siluetas), <em>Batalla Caos</em>, <em>Duelo de Tipos Relámpago (30s)</em> y <em>Supervivencia Survivor</em> (guiño a PokéSurvivor / JPTER78).</li>
+            <li>Nuevo sistema de <strong>Racha Diaria (Días 1–7)</strong> con premio gordo al Día 7, <strong>3 Misiones Diarias</strong>, <strong>1 Desafío de la Semana</strong> y <strong>Tienda Especial rotativa</strong> con Fichas de Actividad y Pokémon Shiny destacados.</li>
+            <li>Nuevos códigos canjeables en Ajustes: <code>ruleta</code>, <code>fiesta</code>, <code>activo</code>, <code>racha7</code> y <code>jpter</code>.</li>
+          </ul>
+        </div>
+        <div class="info-block">
+          <h4>v1.2.0 — Multijugador Online 1v1 P2P y Discord</h4>
+          <ul>
+            <li>Nuevo modo Online 1v1 P2P mediante WebRTC / PeerJS con servidores ICE/STUN públicos y códigos cortos de 6 caracteres.</li>
+            <li>Aviso previo al crear sala recomendando que actúe como Host el jugador con el equipo más potente y conexión estable.</li>
+            <li>Host autoritativo sincronizado por turno completo, indicador de estado/ping y reconexión automática ante microcortes.</li>
+            <li>Enlace directo al Discord oficial de la comunidad: <code>dsc.gg/pokeclasics</code>.</li>
+          </ul>
+        </div>
+        <div class="info-block">
+          <h4>v1.1.1 — Combate Táctico, Guardado Fiable y Rendimiento</h4>
+          <ul>
+            <li>Lectura táctica completa: tipos visibles del rival, tabla de 18 tipos accesible en batalla, multiplicadores con habilidades/STAB/clima y etapas de stats en el HUD.</li>
+            <li>Feedback de clima turno a turno con turnos restantes, números flotantes de daño/curación y selector de Velocidad de Combate (Normal / Rápida / Turbo).</li>
+            <li>Guardado reforzado con validación de equipos y reserva PC, botón de Titular #1 en Caja PC y sincronización inmediata de XP en Modo Historia.</li>
+            <li>Menú de Ajustes ampliado (Efectos visuales, Audio sincronizado y Reinicio de partida) y pausa automática de animaciones fuera de pantalla.</li>
+          </ul>
+        </div>
+        <div class="info-block">
+          <h4>v1.1.0 — Navidad, Adviento y Comunidad YouTube</h4>
+          <ul>
+            <li>Evento de Navidad con cuenta atrás al 25 de diciembre, segunda cuenta atrás diaria y Calendario de Adviento de 25 regalos.</li>
+            <li>Tres Cajas Especiales de Navidad (Nevado, Dorada y Legendaria) con animación de apertura, nueva ruta Cumbre Nevada y nieve activable en pantalla.</li>
+            <li>Bloque de YouTube en el menú con últimos vídeos arriba y barra de metas de cada +10 suscriptores abajo.</li>
+            <li>5 acertijos con códigos secretos, página retro 404.html y créditos ampliados al repositorio original de JPTER78.</li>
+          </ul>
+        </div>
+        <div class="info-block">
+          <h4>v1.0.0 — Lanzamiento de PokéClasics</h4>
+          <ul>
+            <li>Inicio clásico con el Profesor Oak para elegir inicial y Modo Historia con captura mediante Poké Balls.</li>
+            <li>Combate por turnos con tabla de 18 tipos, fórmula real de daño, STAB, críticos, climas, prioridades y 3 dificultades de IA.</li>
+            <li>Mecánicas rotas desbloqueables: boosts sin tope, cadena de combo, doble golpe, objetos y movimientos especiales.</li>
+            <li>Economía de monedas con Tienda, sistema de Logros persistentes, Caja PC con reserva y Códigos canjeables en Ajustes.</li>
+            <li>Sprites animados y retratos de PMDCollab / SpriteCollab con variantes Shiny, caché PokéAPI y audio retro Web Audio API.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="retro-btn sm modal-close" type="button">Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CREDITOS -->
+  <div class="modal-backdrop" id="modal-credits" role="dialog" aria-modal="true" aria-labelledby="creditsTitle">
+    <div class="retro-box modal-card">
+      <div class="modal-head">
+        <h2 id="creditsTitle">Créditos y Licencias</h2>
+        <button class="retro-btn sm modal-close" type="button">Cerrar</button>
+      </div>
+      <div class="modal-body">
+        <div class="gba-window" style="padding:12px;">
+          <p style="font-size:1.1rem; font-weight:700;">Hecho por: Ancor Montalvo Pena (anmp28)</p>
+          <p style="margin-top:4px; font-size:0.92rem;">Programación, diseño clásico, motor de combate, economía y audio retro Web Audio API.</p>
+          <p style="margin-top:6px; font-size:0.92rem; font-weight:700; color:#1b3570;">Inspirado en JPTER78 y PokéSurvivor (pokesurvivor.com · github.com/JPTER78/pokesurvivor-live).</p>
+        </div>
+        <div class="info-block">
+          <h4>Atribuciones</h4>
+          <ul>
+            <li><strong>JPTER78 / PokéSurvivor:</strong> Inspiración directa de mecánicas, estructura y eventos (<code>github.com/JPTER78/pokesurvivor-live</code> · <code>pokesurvivor.com</code>).</li>
+            <li><strong>SpriteCollab (PMDCollab):</strong> Sprites animados y retratos pixel-art bajo licencia <em>CC BY-NC 4.0</em>.</li>
+            <li><strong>PokéAPI:</strong> Datos de especies, estadísticas base, movimientos y respaldo de sprites.</li>
+            <li><strong>Pixelify Sans:</strong> Tipografía bajo licencia <em>SIL Open Font License (OFL 1.1)</em>.</li>
+            <li><strong>Pokémon:</strong> Propiedad de Nintendo, Creatures Inc. y GAME FREAK inc. Proyecto fan sin fines comerciales.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="retro-btn sm modal-close" type="button">Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL AJUSTES -->
+  <div class="modal-backdrop" id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="retro-box modal-card">
+      <div class="modal-head">
+        <h2 id="settingsTitle">Ajustes y Códigos</h2>
+        <button class="retro-btn sm modal-close" type="button">Cerrar</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-block" style="border-color:var(--gba-gold);">
+          <h4>Códigos</h4>
+          <p style="font-size:0.86rem; color:#cbd5e1; margin-bottom:8px;">Introduce un código para recibir monedas, objetos rotos o Pokémon especiales (no distingue mayúsculas).</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input class="retro-input" id="inputPromoCode" type="text" placeholder="Escribe un código..." style="flex:1; min-width:170px;" />
+            <button class="retro-btn sm confirm" id="btnRedeemCode" type="button">Canjear</button>
+          </div>
+          <p id="codeFeedback" style="font-size:0.88rem; margin-top:8px; min-height:1.2em; color:#fde047;"></p>
+          <p id="redeemedListLabel" style="font-size:0.78rem; color:#94a3b8; margin-top:4px;"></p>
+        </div>
+
+        <div class="form-grid">
+          <label class="field-label">Velocidad de Combate
+            <select class="retro-select" id="setBattleSpeed">
+              <option value="normal">Normal</option>
+              <option value="fast">Rápida (Recomendada)</option>
+              <option value="turbo">Turbo</option>
+            </select>
+          </label>
+          <label class="field-label">Velocidad de Texto
+            <select class="retro-select" id="setTextSpeed">
+              <option value="slow">Lenta</option>
+              <option value="normal">Normal</option>
+              <option value="instant">Instantánea</option>
+            </select>
+          </label>
+          <label class="field-label">Velocidad de Animación
+            <select class="retro-select" id="setAnimSpeed">
+              <option value="1">1x</option>
+              <option value="2">2x</option>
+            </select>
+          </label>
+          <label class="field-label">Audio y Volumen
+            <div style="display:flex; gap:6px; align-items:center; min-height:38px; background:#0d1016; border:2px solid #6b768c; padding:4px 8px;">
+              <input type="checkbox" id="setAudioMute" style="width:16px; height:16px; accent-color:var(--gba-gold);" />
+              <span style="font-size:0.82rem;">Silenciar</span>
+              <input type="range" id="setAudioVolume" min="0" max="100" value="45" style="flex:1; accent-color:var(--gba-gold);" aria-label="Volumen en ajustes" />
+            </div>
+          </label>
+        </div>
+
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; background:#0d1016; padding:10px; border:2px solid #495266;">
+          <input type="checkbox" id="setEffIndicators" style="width:18px; height:18px; accent-color:var(--gba-gold);" />
+          <span>Mostrar tipos del rival y efectividad en ataques</span>
+        </label>
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; background:#0d1016; padding:10px; border:2px solid #495266;">
+          <input type="checkbox" id="setFxEnabled" style="width:18px; height:18px; accent-color:var(--gba-gold);" />
+          <span>Efectos visuales, partículas y temblor en combate</span>
+        </label>
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; background:#0d1016; padding:10px; border:2px solid #495266;">
+          <input type="checkbox" id="setSnowEnabled" style="width:18px; height:18px; accent-color:var(--gba-gold);" />
+          <span>Nieve invernal en pantalla</span>
+        </label>
+
+        <div class="info-block" style="border-color:#60a5fa;">
+          <h4>Controles Táctiles y Joystick Virtual (Móvil)</h4>
+          <div class="form-grid">
+            <label class="field-label">Visibilidad del Mando
+              <select class="retro-select" id="setTouchMode">
+                <option value="auto">Automático (Solo Táctil / Móvil)</option>
+                <option value="on">Siempre Visible</option>
+                <option value="off">Desactivado</option>
+              </select>
+            </label>
+            <label class="field-label">Tamaño (<span id="touchSizeVal">100</span>%)
+              <input type="range" id="setTouchSize" min="80" max="135" value="100" style="accent-color:var(--gba-gold);" />
+            </label>
+            <label class="field-label">Opacidad (<span id="touchOpacityVal">85</span>%)
+              <input type="range" id="setTouchOpacity" min="35" max="100" value="85" style="accent-color:var(--gba-gold);" />
+            </label>
+            <label class="field-label">Zona Muerta (<span id="touchDeadZoneVal">20</span>%)
+              <input type="range" id="setTouchDeadZone" min="10" max="35" value="20" style="accent-color:var(--gba-gold);" />
+            </label>
+          </div>
+          <p id="touchCalibrationReadout" class="tabular-nums" style="font-size:0.78rem; color:#93c5fd; margin-top:8px;">Mueve el joystick para calibrar: X: 0.00 · Y: 0.00 · Dir: CENTRO</p>
+        </div>
+
+        <div class="info-block">
+          <h4>Gestión de Datos y Partida (JSON / Reset)</h4>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+            <button class="retro-btn sm confirm" id="btnExportSave" type="button">Guardar JSON</button>
+            <label class="retro-btn sm" style="cursor:pointer;">
+              Cargar JSON
+              <input type="file" id="inputImportSaveFile" accept=".json,application/json" style="display:none;" />
+            </label>
+            <button class="retro-btn sm" id="btnClearCache" type="button">Limpiar Caché</button>
+            <button class="retro-btn sm primary" id="btnResetSave" type="button">Reiniciar Partida</button>
+          </div>
+          <p id="settingsFeedback" style="font-size:0.85rem; color:#86efac; margin-top:8px; min-height:1.2em;"></p>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="retro-btn sm modal-close" type="button">Guardar y Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TABLA 18 TIPOS -->
+  <div class="modal-backdrop" id="modal-typechart" role="dialog" aria-modal="true" aria-labelledby="typeChartTitle">
+    <div class="retro-box modal-card" style="width:min(860px, 100%);">
+      <div class="modal-head">
+        <h2 id="typeChartTitle">Tabla de Efectividad (18 Tipos)</h2>
+        <button class="retro-btn sm modal-close" type="button">Cerrar</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:0.86rem; color:#cbd5e1;">Fila = Tipo del ataque · Columna = Tipo defensor. En doble tipo, los multiplicadores se multiplican (x4, x2, x0.5, x0.25, x0).</p>
+        <div class="type-matrix-wrap" id="typeChartContainer"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="retro-btn sm modal-close" type="button">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DINAMICO -->
+  <div class="modal-backdrop" id="modal-dynamic" role="dialog" aria-modal="true" aria-labelledby="dynamicModalTitle">
+    <div class="retro-box modal-card">
+      <div class="modal-head">
+        <h2 id="dynamicModalTitle">Aviso</h2>
+        <button class="retro-btn sm" id="btnCloseDynamicModal" type="button">Cerrar</button>
+      </div>
+      <div class="modal-body" id="dynamicModalBody"></div>
+    </div>
+  </div>
+
+  <!-- MODAL APERTURA CAJA NAVIDAD -->
+  <div class="modal-backdrop" id="modal-box-open" role="dialog" aria-modal="true" aria-labelledby="boxOpenTitle">
+    <div class="retro-box modal-card">
+      <div class="modal-head">
+        <h2 id="boxOpenTitle">Abriendo Caja</h2>
+        <button class="retro-btn sm modal-close" type="button">Cerrar</button>
+      </div>
+      <div class="modal-body" id="boxOpenBody"></div>
+      <div class="modal-foot">
+        <button class="retro-btn sm modal-close" id="btnBoxOpenDone" type="button">Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ACERTIJOS Y SECRETOS -->
+  <div class="modal-backdrop" id="modal-riddles" role="dialog" aria-modal="true" aria-labelledby="riddlesTitle">
+    <div class="retro-box modal-card">
+      <div class="modal-head">
+        <h2 id="riddlesTitle">Acertijos y Secretos (<span id="riddlesProgressLabel">0/5</span>)</h2>
+        <button class="retro-btn sm modal-close" type="button">Cerrar</button>
+      </div>
+      <div class="modal-body">
+        <div class="gba-window" style="padding:10px 12px;">
+          <p style="font-size:0.9rem; font-weight:700;">Resuelve cada pista y canjea la palabra clave en Ajustes -&gt; Códigos para desbloquear recompensas ocultas.</p>
+        </div>
+        <div id="riddlesList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="retro-btn sm confirm" id="btnRiddlesToCodes" type="button">Ir a Códigos</button>
+        <button class="retro-btn sm modal-close" type="button">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL AUTENTICACIÓN ADMIN (CTRL + G + G) -->
+  <div class="modal-backdrop" id="modal-admin-auth" role="dialog" aria-modal="true" aria-labelledby="adminAuthTitle">
+    <div class="retro-box modal-card" style="max-width:440px;">
+      <div class="modal-head">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <h2 id="adminAuthTitle">Acceso de Administrador</h2>
+          <span class="ver-tag">SHA-256</span>
+        </div>
+        <button class="retro-btn sm modal-close" id="btnCloseAdminAuth" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="gba-window" style="padding:10px 12px; margin-bottom:4px;">
+          <p style="font-size:0.86rem; font-weight:700;">Acceso restringido para gestión de servidores, anuncios globales y herramientas.</p>
+        </div>
+        <form id="formAdminAuth" onsubmit="return false;" style="display:flex; flex-direction:column; gap:10px;">
+          <div>
+            <label for="inputAdminPassword" class="field-label" style="display:block; margin-bottom:4px; color:#fde047;">Contraseña Secreta:</label>
+            <input type="password" id="inputAdminPassword" class="retro-input" placeholder="Introduce contraseña..." autocomplete="current-password" />
+          </div>
+          <div id="adminAuthFeedback" class="admin-feedback error" style="display:none;"></div>
+          <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+            <button class="retro-btn sm modal-close" type="button">Cancelar</button>
+            <button class="retro-btn sm confirm" id="btnSubmitAdminAuth" type="button">Acceder ▶</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PANEL DE ADMINISTRACIÓN Y GESTIÓN DE FIREBASE -->
+  <div class="modal-backdrop" id="modal-admin-panel" role="dialog" aria-modal="true" aria-labelledby="adminPanelTitle">
+    <div class="retro-box modal-card" style="max-width:760px;">
+      <div class="modal-head">
+        <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+          <h2 id="adminPanelTitle">Panel de Administración</h2>
+          <span class="ver-tag">v1.5.0</span>
+          <span id="adminLiveStatusBadge" class="status-chip local">○ Respaldo Local</span>
+        </div>
+        <button class="retro-btn sm modal-close" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- Pestañas del Panel Admin -->
+        <div class="admin-tabs">
+          <button class="admin-tab-btn active" data-admintab="banner" type="button">1. Anuncio Global</button>
+          <button class="admin-tab-btn" data-admintab="maintenance" type="button">2. Mantenimiento</button>
+          <button class="admin-tab-btn" data-admintab="firebase" type="button">3. Config Firebase</button>
+          <button class="admin-tab-btn" data-admintab="tools" type="button">4. Herramientas</button>
+        </div>
+
+        <!-- 1. GESTIÓN DEL BANNER GLOBAL -->
+        <section class="admin-section" id="adminSec-banner">
+          <div class="gba-window" style="padding:10px 12px;">
+            <strong style="display:block; color:#1e3a8a; font-size:0.92rem; margin-bottom:2px;">Aviso Global en Tiempo Real</strong>
+            <p style="font-size:0.84rem;">Publica una barra de aviso en la parte superior del juego visible para todos los jugadores. Si no hay mensaje activo, no ocupa espacio.</p>
+          </div>
+
+          <div>
+            <label class="field-label" for="adminBannerInputText" style="display:block; margin-bottom:4px; color:#fde047;">Texto del Anuncio:</label>
+            <textarea id="adminBannerInputText" class="retro-textarea" rows="2" placeholder="Ejemplo: ¡Evento especial de fin de semana activo! Nuevos Pokémon en Tienda Especial..."></textarea>
+          </div>
+
+          <div>
+            <label class="field-label" style="display:block; margin-bottom:4px; color:#fde047;">Estilo Visual del Anuncio:</label>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="retro-btn sm" id="btnStyleInfo" type="button" data-style="info" style="border-color:#93c5fd;">[INFO] Azul Clásico</button>
+              <button class="retro-btn sm" id="btnStyleEvent" type="button" data-style="event" style="border-color:#fde047;">[EVENTO] Festival Oro/Púrpura</button>
+              <button class="retro-btn sm" id="btnStyleAlert" type="button" data-style="alert" style="border-color:#fca5a5;">[ALERTA] Urgente Rojo</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label" style="display:block; margin-bottom:4px; color:#93c5fd;">Previsualización en vivo:</label>
+            <div id="adminBannerPreview" class="global-notice-banner notice-info">
+              <div class="global-notice-content">
+                <span class="global-notice-badge" id="adminPreviewBadge">INFO</span>
+                <span class="global-notice-text" id="adminPreviewText">Escribe un texto arriba para previsualizar...</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+            <button class="retro-btn sm confirm" id="btnPublishBanner" type="button">Publicar / Actualizar Anuncio</button>
+            <button class="retro-btn sm" id="btnRemoveBanner" type="button" style="background:#7f1d1d; border-color:#f87171;">Quitar Anuncio (Desactivar)</button>
+          </div>
+          <div id="adminBannerFeedback" class="admin-feedback" style="display:none;"></div>
+        </section>
+
+        <!-- 2. CONTROL DE MANTENIMIENTO -->
+        <section class="admin-section" id="adminSec-maintenance" style="display:none;">
+          <div class="gba-window" style="padding:10px 12px;">
+            <strong style="display:block; color:#b91c1c; font-size:0.92rem; margin-bottom:2px;">Cierre de Servidores por Mantenimiento</strong>
+            <p style="font-size:0.84rem;">Al activar el modo mantenimiento, todos los jugadores verán la pantalla retro de bloqueo, impidiendo el acceso a menús y cooperativo P2P. Como admin puedes saltarte el bloqueo con tu clave para probar el juego.</p>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px; background:#0b163b; border:2px solid #60a5fa; flex-wrap:wrap;">
+            <div>
+              <span class="field-label" style="display:block; color:#93c5fd; font-size:0.8rem;">ESTADO ACTUAL DE LOS SERVIDORES:</span>
+              <span id="adminMaintStateText" style="font-size:1.1rem; font-weight:700; color:#4ade80;">ABIERTO Y OPERATIVO</span>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="retro-btn sm confirm" id="btnEnableMaintenance" type="button" style="background:#991b1b; border-color:#fca5a5;">Cerrar por Mantenimiento</button>
+              <button class="retro-btn sm" id="btnDisableMaintenance" type="button" style="background:#15803d; border-color:#86efac;">Abrir Servidores</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label" for="adminMaintInputMsg" style="display:block; margin-bottom:4px; color:#fde047;">Mensaje para los Jugadores:</label>
+            <textarea id="adminMaintInputMsg" class="retro-textarea" rows="2" placeholder="Motivo o explicación para los jugadores..."></textarea>
+          </div>
+
+          <div>
+            <label class="field-label" for="adminMaintInputEstimate" style="display:block; margin-bottom:4px; color:#fde047;">Tiempo Estimado de Regreso (Opcional):</label>
+            <input type="text" id="adminMaintInputEstimate" class="retro-input" placeholder="Ej: 19:30 UTC / 20 minutos / Próximamente" />
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+            <button class="retro-btn sm confirm" id="btnSaveMaintInfo" type="button">Guardar Texto y Tiempo</button>
+            <button class="retro-btn sm" id="btnPreviewMaintScreen" type="button">Previsualizar Pantalla de Jugador</button>
+          </div>
+          <div id="adminMaintFeedback" class="admin-feedback" style="display:none;"></div>
+        </section>
+
+        <!-- 3. CONFIGURACIÓN DE CREDENCIALES DE FIREBASE -->
+        <section class="admin-section" id="adminSec-firebase" style="display:none;">
+          <div class="gba-window" style="padding:10px 12px;">
+            <strong style="display:block; color:#1e3a8a; font-size:0.92rem; margin-bottom:2px;">Configuración de Firebase (Realtime Database o Firestore)</strong>
+            <p style="font-size:0.84rem;">Proyecto preconfigurado: <strong style="color:#1d4ed8;">pokeclasics-free</strong> (Nº: <strong>891008734429</strong>). Vinculado en <code>js/data/firebaseConfig.js</code>. Si tienes tu clave API web (apiKey), pégala a continuación para activar la conexión en vivo.</p>
+          </div>
+
+          <div class="form-grid">
+            <div style="grid-column:1 / -1;">
+              <label class="field-label" for="adminFbDbUrl" style="display:block; margin-bottom:4px; color:#fde047;">Database URL (RTDB) o Endpoint:</label>
+              <input type="text" id="adminFbDbUrl" class="retro-input" placeholder="https://pokeclasics-free-default-rtdb.firebaseio.com" />
+              <small style="font-size:0.74rem; color:#93c5fd;">Por defecto: https://pokeclasics-free-default-rtdb.firebaseio.com</small>
+            </div>
+            <div>
+              <label class="field-label" for="adminFbProjectId" style="display:block; margin-bottom:4px; color:#fde047;">ID del Proyecto:</label>
+              <input type="text" id="adminFbProjectId" class="retro-input" placeholder="pokeclasics-free" />
+            </div>
+            <div>
+              <label class="field-label" for="adminFbProjectNum" style="display:block; margin-bottom:4px; color:#fde047;">Número del Proyecto:</label>
+              <input type="text" id="adminFbProjectNum" class="retro-input" value="891008734429" readonly style="opacity:0.85;" />
+            </div>
+            <div>
+              <label class="field-label" for="adminFbApiKey" style="display:block; margin-bottom:4px; color:#fde047;">API Key (Web API Key de Firebase):</label>
+              <input type="text" id="adminFbApiKey" class="retro-input" placeholder="AIzaSy..." />
+            </div>
+            <div>
+              <label class="field-label" for="adminFbAuthDomain" style="display:block; margin-bottom:4px; color:#fde047;">Auth Domain:</label>
+              <input type="text" id="adminFbAuthDomain" class="retro-input" placeholder="pokeclasics-free.firebaseapp.com" />
+            </div>
+            <div>
+              <label class="field-label" for="adminFbAppId" style="display:block; margin-bottom:4px; color:#fde047;">App ID (Opcional):</label>
+              <input type="text" id="adminFbAppId" class="retro-input" placeholder="1:891008734429:web:abcdef..." />
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+            <button class="retro-btn sm confirm" id="btnTestFbConnection" type="button">Probar Conexión</button>
+            <button class="retro-btn sm" id="btnSaveFbConfig" type="button">Guardar Credenciales</button>
+            <button class="retro-btn sm" id="btnClearFbConfig" type="button" style="background:#7f1d1d; border-color:#f87171;">Borrar y Volver a Local</button>
+          </div>
+          <div id="adminFbFeedback" class="admin-feedback" style="display:none;"></div>
+        </section>
+
+        <!-- 4. HERRAMIENTAS RÁPIDAS DE PRUEBA -->
+        <section class="admin-section" id="adminSec-tools" style="display:none;">
+          <div class="gba-window" style="padding:10px 12px;">
+            <strong style="display:block; color:#1e3a8a; font-size:0.92rem; margin-bottom:2px;">Herramientas Rápidas de Prueba</strong>
+            <p style="font-size:0.84rem;">Añade recursos de depuración y prueba mecánicas en tu sesión actual sin alterar el progreso de otros jugadores.</p>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px;">
+            <div class="retro-box" style="padding:10px; display:flex; flex-direction:column; gap:6px;">
+              <span style="font-weight:700; color:#fde047; font-size:0.85rem;">MONEDAS</span>
+              <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                <button class="retro-btn sm" id="btnAdminAddCoins1k" type="button">+1,000</button>
+                <button class="retro-btn sm" id="btnAdminAddCoins10k" type="button">+10,000</button>
+                <button class="retro-btn sm" id="btnAdminResetCoins" type="button" style="background:#7f1d1d;">0</button>
+              </div>
+            </div>
+
+            <div class="retro-box" style="padding:10px; display:flex; flex-direction:column; gap:6px;">
+              <span style="font-weight:700; color:#4ade80; font-size:0.85rem;">FICHAS DE ACTIVIDAD</span>
+              <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                <button class="retro-btn sm" id="btnAdminAddTokens10" type="button">+10</button>
+                <button class="retro-btn sm" id="btnAdminAddTokens50" type="button">+50</button>
+                <button class="retro-btn sm" id="btnAdminAddTokens200" type="button">+200</button>
+              </div>
+            </div>
+
+            <div class="retro-box" style="padding:10px; display:flex; flex-direction:column; gap:6px;">
+              <span style="font-weight:700; color:#c084fc; font-size:0.85rem;">TICKETS DE RULETA</span>
+              <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                <button class="retro-btn sm" id="btnAdminAddTickets5" type="button">+5</button>
+                <button class="retro-btn sm" id="btnAdminAddTickets20" type="button">+20</button>
+                <button class="retro-btn sm" id="btnAdminAddTickets50" type="button">+50</button>
+              </div>
+            </div>
+
+            <div class="retro-box" style="padding:10px; display:flex; flex-direction:column; gap:6px;">
+              <span style="font-weight:700; color:#93c5fd; font-size:0.85rem;">ESTADO Y EQUIPO</span>
+              <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                <button class="retro-btn sm confirm" id="btnAdminHealTeam" type="button">Curar Equipo</button>
+                <button class="retro-btn sm" id="btnAdminUnlockBroken" type="button">Desbloquear Mec. Rotas</button>
+              </div>
+            </div>
+          </div>
+          <div id="adminToolsFeedback" class="admin-feedback" style="display:none;"></div>
+        </section>
+      </div>
+      <div class="modal-foot" style="justify-content:flex-end;">
+        <button class="retro-btn sm modal-close" type="button">Cerrar Panel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANTALLA COMPLETA DE CIERRE POR MANTENIMIENTO -->
+  <div id="screen-maintenance" class="screen-maintenance-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="maintTitle">
+    <div class="retro-box maintenance-card">
+      <div class="maintenance-header">
+        <svg width="44" height="44" viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="2" y="2" width="12" height="6" fill="#ef4444"/>
+          <rect x="2" y="8" width="12" height="6" fill="#f8fafc"/>
+          <rect x="1" y="7" width="14" height="2" fill="#070b14"/>
+          <rect x="6" y="6" width="4" height="4" fill="#fde047" stroke="#070b14" stroke-width="1"/>
+        </svg>
+        <h1 class="maintenance-title" id="maintTitle">SERVIDORES EN MANTENIMIENTO</h1>
+        <span class="ver-tag">PokéClasics v1.5.0</span>
+      </div>
+      <div class="maintenance-body" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="gba-window maintenance-message-box">
+          <p class="maintenance-text" id="maintenanceDisplayMessage">Estamos realizando tareas de mantenimiento y optimización en los servidores. Volvemos enseguida.</p>
+        </div>
+        <div class="maintenance-details" id="maintenanceDetailsBox" style="display:none;">
+          <span style="font-weight:700; color:#fde047;">REGRESO ESTIMADO:</span>
+          <span id="maintenanceDisplayEstimate">En breve</span>
+        </div>
+        <div class="maintenance-status-row">
+          <span class="live-dot pulse"></span>
+          <span id="maintenanceSyncStatus">Comprobando estado del servidor en tiempo real...</span>
+        </div>
+      </div>
+      <div class="maintenance-foot">
+        <a class="retro-btn sm discord-btn" href="https://dsc.gg/pokeclasics" target="_blank" rel="noopener noreferrer">Discord Oficial</a>
+        <button class="retro-btn sm" id="btnMaintRetry" type="button">Comprobar Estado</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TEATRO CINEMATOGRÁFICO MODO HISTORIA -->
+  <div id="cinemaTheater" class="cinema-theater" role="dialog" aria-modal="true" aria-labelledby="cinemaEpisodeTitle" aria-hidden="true">
+    <div class="cinema-bar cinema-bar-top">
+      <div class="cinema-bar-meta">
+        <span class="ver-tag" id="cinemaChapterTag">CAPÍTULO 1</span>
+        <div style="min-width:0;">
+          <div id="cinemaEpisodeTitle" class="cinema-ep-title">El Despertar</div>
+          <div id="cinemaLocationText" class="cinema-loc-text">Pueblo Paleta</div>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span class="ver-tag tabular-nums" id="cinemaBeatCounter" style="background:#172554; color:#dbeafe; border-color:#60a5fa;">1/2</span>
+        <button class="retro-btn sm" id="btnCinemaLog" type="button" aria-expanded="false">Registro</button>
+        <button class="retro-btn sm" id="btnCinemaSkip" type="button">Saltar Escena</button>
+      </div>
+    </div>
+
+    <div class="cinema-stage-wrap">
+      <div id="cinemaLogPanel" class="cinema-log-panel" style="display:none;" aria-live="polite"></div>
+
+      <div id="cinemaViewport" class="cinema-viewport cam-wide">
+        <canvas id="cinemaBgCanvas" width="480" height="220" aria-hidden="true"></canvas>
+        <div id="cinemaFlashOverlay" class="cinema-flash-overlay" aria-hidden="true"></div>
+
+        <div id="cinemaActorLeft" class="cinema-actor cinema-actor-left">
+          <div class="cinema-actor-body"></div>
+          <span class="cinema-actor-label" id="cinemaLeftLabel"></span>
+        </div>
+
+        <div id="cinemaActorRight" class="cinema-actor cinema-actor-right">
+          <div class="cinema-actor-body"></div>
+          <span class="cinema-actor-label" id="cinemaRightLabel"></span>
+        </div>
+      </div>
+
+      <div class="cinema-dialog-wrap">
+        <div class="gba-window cinema-dialog-box" id="cinemaDialogBox" role="button" tabindex="0" aria-label="Avanzar diálogo cinemático">
+          <div class="cinema-dialog-head">
+            <span class="cinema-speaker-badge" id="cinemaSpeakerBadge">Profesor Oak</span>
+            <span class="cinema-hint-desktop">Clic / Espacio para avanzar</span>
+          </div>
+          <p class="cinema-dialog-text" id="cinemaDialogText"></p>
+          <div class="cinema-dialog-actions">
+            <span class="cinema-next-arrow" id="cinemaNextPrompt">▼</span>
+            <button class="retro-btn sm confirm" id="btnCinemaNext" type="button">Siguiente ▶</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cinema-bar cinema-bar-bottom">
+      <span>PokéClasics · Modo Historia</span>
+      <span style="color:#93c5fd;">Esc para saltar</span>
+    </div>
+  </div>
+
+  <div id="touchOverlay" class="touch-overlay" aria-hidden="true" style="display:none;">
+    <div class="touch-stick-wrap">
+      <div id="touchStickBase" class="touch-stick-base" role="slider" aria-label="Joystick direccional virtual">
+        <div class="touch-stick-cross"></div>
+        <div id="touchStickKnob" class="touch-stick-knob is-released"></div>
+      </div>
+    </div>
+    <div class="touch-ab-cluster">
+      <button id="btnTouchB" class="touch-action-btn touch-btn-b" type="button" aria-label="Cancelar o saltar">B</button>
+      <button id="btnTouchA" class="touch-action-btn touch-btn-a" type="button" aria-label="Confirmar o avanzar">A</button>
+    </div>
+  </div>
+
+  <div class="gba-window toast-box" id="toastBox" role="status" aria-live="polite">
+    <strong id="toastTitle" style="display:block; color:#b91c1c;">LOGRO DESBLOQUEADO</strong>
+    <span id="toastMsg" style="font-size:0.9rem;"></span>
+  </div>
+
+  <div class="gba-window update-banner" id="updateBanner" role="status" aria-live="assertive">
+    <span class="update-badge">ACTUALIZACIÓN</span>
+    <span id="updateBannerText">Nueva actualización disponible. Se actualizará en 3...</span>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

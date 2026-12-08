@@ -1,0 +1,6 @@
+{
+  "name": "PokéClasics",
+  "description": "Videojuego completo de batallas Pokémon por turnos estilo GBA/DS & PMD en un único archivo HTML5 con motor táctico de 18 tipos, climas, Torre Batalla roguelike, Teambuilder, PokéAPI caché y audio procedural Web Audio API.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
