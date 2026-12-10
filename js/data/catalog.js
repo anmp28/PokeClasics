@@ -548,5 +548,158 @@ export const PROMO_CODES = {
       data.unlockItem('vampireclaw');
       data.addCoins(500);
     }
+  },
+
+  // --- Códigos oficiales de Ruleta / Recompensas ---
+  // Master Ball
+  'PKCL-MSTR-7R4K9W': {
+    category: 'roulette',
+    label: 'Ruleta (Master Ball #1): +1 Master Ball legendaria en mochila.',
+    apply: (data) => { data.addBagItem('masterball', 1); }
+  },
+  'PKCL-MSTR-2V8N5Q': {
+    category: 'roulette',
+    label: 'Ruleta (Master Ball #2): +1 Master Ball legendaria en mochila.',
+    apply: (data) => { data.addBagItem('masterball', 1); }
+  },
+  'PKCL-MSTR-9T3L6M': {
+    category: 'roulette',
+    label: 'Ruleta (Master Ball #3): +1 Master Ball legendaria en mochila.',
+    apply: (data) => { data.addBagItem('masterball', 1); }
+  },
+
+  // 1000 Monedas
+  'PKCL-COIN-4H8P2X': {
+    category: 'roulette',
+    label: 'Ruleta (1000 Monedas #1): +1.000 Monedas para la Tienda.',
+    apply: (data) => { data.addCoins(1000); }
+  },
+  'PKCL-COIN-6Z1R9B': {
+    category: 'roulette',
+    label: 'Ruleta (1000 Monedas #2): +1.000 Monedas para la Tienda.',
+    apply: (data) => { data.addCoins(1000); }
+  },
+  'PKCL-COIN-3K7Y5D': {
+    category: 'roulette',
+    label: 'Ruleta (1000 Monedas #3): +1.000 Monedas para la Tienda.',
+    apply: (data) => { data.addCoins(1000); }
+  },
+
+  // Caramelo Raro
+  'PKCL-CRML-8N2V6T': {
+    category: 'roulette',
+    label: 'Ruleta (Caramelo Raro #1): +1 Caramelo Raro para Caja PC.',
+    apply: (data) => { data.addBagItem('rarecandy', 1); }
+  },
+  'PKCL-CRML-5M9Q3L': {
+    category: 'roulette',
+    label: 'Ruleta (Caramelo Raro #2): +1 Caramelo Raro para Caja PC.',
+    apply: (data) => { data.addBagItem('rarecandy', 1); }
+  },
+  'PKCL-CRML-1W7X4P': {
+    category: 'roulette',
+    label: 'Ruleta (Caramelo Raro #3): +1 Caramelo Raro para Caja PC.',
+    apply: (data) => { data.addBagItem('rarecandy', 1); }
+  },
+
+  // Piedra Evolutiva
+  'PKCL-STNE-6R3K8V': {
+    category: 'roulette',
+    label: 'Ruleta (Piedra Evolutiva #1): Kit Evolutivo (+1 Caramelo Raro y +300 Monedas).',
+    apply: (data) => { data.addBagItem('rarecandy', 1); data.addCoins(300); }
+  },
+  'PKCL-STNE-9B2N7M': {
+    category: 'roulette',
+    label: 'Ruleta (Piedra Evolutiva #2): Kit Evolutivo (+1 Caramelo Raro y +300 Monedas).',
+    apply: (data) => { data.addBagItem('rarecandy', 1); data.addCoins(300); }
+  },
+  'PKCL-STNE-4L6P1Q': {
+    category: 'roulette',
+    label: 'Ruleta (Piedra Evolutiva #3): Kit Evolutivo (+1 Caramelo Raro y +300 Monedas).',
+    apply: (data) => { data.addBagItem('rarecandy', 1); data.addCoins(300); }
+  },
+
+  // Huevo Misterioso
+  'PKCL-EGGS-5T8W2R': {
+    category: 'roulette',
+    label: 'Ruleta (Huevo Misterioso #1): Eclosión sorpresa en Caja PC + 1 Caja Dorada.',
+    apply: (data) => {
+      const pool = [133, 147, 175, 246, 371, 447];
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      data.grantPokemon(data.buildMember(pick, 30, { shiny: Math.random() < 0.25, item: 'sitrusberry' }));
+      data.addBox('gold', 1);
+    }
+  },
+  'PKCL-EGGS-7Y4K9N': {
+    category: 'roulette',
+    label: 'Ruleta (Huevo Misterioso #2): Eclosión sorpresa en Caja PC + 1 Caja Dorada.',
+    apply: (data) => {
+      const pool = [133, 147, 175, 246, 371, 447];
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      data.grantPokemon(data.buildMember(pick, 30, { shiny: Math.random() < 0.25, item: 'sitrusberry' }));
+      data.addBox('gold', 1);
+    }
+  },
+  'PKCL-EGGS-2Q6M3X': {
+    category: 'roulette',
+    label: 'Ruleta (Huevo Misterioso #3): Eclosión sorpresa en Caja PC + 1 Caja Dorada.',
+    apply: (data) => {
+      const pool = [133, 147, 175, 246, 371, 447];
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      data.grantPokemon(data.buildMember(pick, 30, { shiny: Math.random() < 0.25, item: 'sitrusberry' }));
+      data.addBox('gold', 1);
+    }
+  },
+
+  // Poción Máxima
+  'PKCL-POTN-3V9L6B': {
+    category: 'roulette',
+    label: 'Ruleta (Poción Máxima #1): +2 Hiperpociones y +1 Cura Total.',
+    apply: (data) => { data.addBagItem('hyperpotion', 2); data.addBagItem('fullheal', 1); }
+  },
+  'PKCL-POTN-8P1T4K': {
+    category: 'roulette',
+    label: 'Ruleta (Poción Máxima #2): +2 Hiperpociones y +1 Cura Total.',
+    apply: (data) => { data.addBagItem('hyperpotion', 2); data.addBagItem('fullheal', 1); }
+  },
+  'PKCL-POTN-6N5R2W': {
+    category: 'roulette',
+    label: 'Ruleta (Poción Máxima #3): +2 Hiperpociones y +1 Cura Total.',
+    apply: (data) => { data.addBagItem('hyperpotion', 2); data.addBagItem('fullheal', 1); }
+  },
+
+  // Ticket Shiny
+  'PKCL-SHNY-9K4M7Q': {
+    category: 'roulette',
+    label: 'Ruleta (Ticket Shiny #1): +1 Cápsula Shiny para Caja PC.',
+    apply: (data) => { data.addBagItem('shinycapsule', 1); data.unlockMod('shinyLuck', true); }
+  },
+  'PKCL-SHNY-2X8V5L': {
+    category: 'roulette',
+    label: 'Ruleta (Ticket Shiny #2): +1 Cápsula Shiny para Caja PC.',
+    apply: (data) => { data.addBagItem('shinycapsule', 1); data.unlockMod('shinyLuck', true); }
+  },
+  'PKCL-SHNY-7B3P1R': {
+    category: 'roulette',
+    label: 'Ruleta (Ticket Shiny #3): +1 Cápsula Shiny para Caja PC.',
+    apply: (data) => { data.addBagItem('shinycapsule', 1); data.unlockMod('shinyLuck', true); }
+  },
+
+  // 500 Gemas
+  'PKCL-GEMS-1R6N8T': {
+    category: 'roulette',
+    label: 'Ruleta (500 Gemas #1): +500 Monedas, +5 Fichas de Actividad y +2 Tickets de Ruleta.',
+    apply: (data) => { data.addCoins(500); data.addActivityTokens(5); data.addTickets(2); }
+  },
+  'PKCL-GEMS-4W9K2V': {
+    category: 'roulette',
+    label: 'Ruleta (500 Gemas #2): +500 Monedas, +5 Fichas de Actividad y +2 Tickets de Ruleta.',
+    apply: (data) => { data.addCoins(500); data.addActivityTokens(5); data.addTickets(2); }
+  },
+  'PKCL-GEMS-5M7Q3B': {
+    category: 'roulette',
+    label: 'Ruleta (500 Gemas #3): +500 Monedas, +5 Fichas de Actividad y +2 Tickets de Ruleta.',
+    apply: (data) => { data.addCoins(500); data.addActivityTokens(5); data.addTickets(2); }
   }
 };
+

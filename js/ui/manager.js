@@ -6017,7 +6017,49 @@ export class UIManager {
     let speciesId = null;
     let isShiny = false;
 
-    if (prize.id === 'coins_small') {
+    if (prize.id === 'POCION_MAXIMA' || prize.id === 'max_potion') {
+      this.data.addBagItem('hyperpotion', 2);
+      this.data.addBagItem('fullheal', 1);
+      this.sound.playConfirm();
+      detail = '+2 Hiperpociones y +1 Cura Total añadidos a tu mochila.';
+    } else if (prize.id === 'MONEDAS_1000' || prize.id === 'coins_1000') {
+      this.data.addCoins(1000);
+      this.sound.playVictory();
+      detail = '+1.000 Monedas añadidas a tu saldo.';
+    } else if (prize.id === 'PIEDRA_EVOLUTIVA' || prize.id === 'evolution_stone') {
+      this.data.addBagItem('rarecandy', 1);
+      this.data.addCoins(300);
+      this.sound.playVictory();
+      detail = '¡Kit Evolutivo! +1 Caramelo Raro y +300 Monedas recibidos.';
+    } else if (prize.id === 'CARAMELO_RARO' || prize.id === 'rare_candy') {
+      this.data.addBagItem('rarecandy', 1);
+      this.sound.playLevelUp();
+      detail = '+1 Caramelo Raro añadido a tu mochila (úsalo en Caja PC).';
+    } else if (prize.id === 'HUEVO_MISTERIOSO' || prize.id === 'mystery_egg') {
+      const eggPool = [133, 147, 175, 246, 371, 447];
+      speciesId = eggPool[Math.floor(Math.random() * eggPool.length)];
+      isShiny = Math.random() < 0.25;
+      const sp = this.data.getPokemonById(speciesId);
+      const dest = this.data.grantPokemon(this.data.buildMember(speciesId, 30, { shiny: isShiny, item: 'sitrusberry' }));
+      this.data.addBox('gold', 1);
+      detail = `¡Eclosionó un ${sp.name}${isShiny ? ' Shiny ★' : ''} Nv.30 en ${dest === 'team' ? 'tu Equipo' : 'Reserva PC'} +1 Caja Dorada!`;
+      if (isShiny) this.sound.playShiny(); else this.sound.playVictory();
+    } else if (prize.id === 'GEMAS_500' || prize.id === 'gems_500') {
+      this.data.addCoins(500);
+      this.data.addActivityTokens(5);
+      this.data.addTickets(2);
+      this.sound.playJackpot();
+      detail = '¡Lote de Gemas! +500 Monedas, +5 Fichas de Actividad y +2 Tickets de Ruleta.';
+    } else if (prize.id === 'TICKET_SHINY' || prize.id === 'shiny_ticket') {
+      this.data.addBagItem('shinycapsule', 1);
+      this.data.unlockMod('shinyLuck', true);
+      this.sound.playShiny();
+      detail = '¡Ticket Shiny obtenido! +1 Cápsula Shiny lista para usar en Caja PC.';
+    } else if (prize.id === 'MASTER_BALL' || prize.id === 'master_ball') {
+      this.data.addBagItem('masterball', 1);
+      this.sound.playJackpot();
+      detail = '¡PREMIO LEGENDARIO! +1 Master Ball infalible lista en tu mochila.';
+    } else if (prize.id === 'coins_small') {
       this.data.addCoins(150);
       this.sound.playConfirm();
     } else if (prize.id === 'tokens_2') {

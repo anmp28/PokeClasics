@@ -1,83 +1,91 @@
 export const ROULETTE_PRIZES = [
   {
-    id: 'coins_small',
-    label: '+150 Monedas',
-    shortLabel: '+150 M',
-    color: '#1e3a8a',
-    textColor: '#f4f1e6',
-    weight: 18,
-    tier: 'common',
-    desc: 'Monedas directas para comprar en la Tienda.'
-  },
-  {
-    id: 'tokens_2',
-    label: '+2 Fichas de Actividad',
-    shortLabel: '+2 FICHAS',
+    id: 'POCION_MAXIMA',
+    label: 'Poción Máxima',
+    shortLabel: 'POC. MÁX.',
     color: '#0f766e',
-    textColor: '#f4f1e6',
-    weight: 18,
+    textColor: '#ccfbf1',
+    weight: 35,
     tier: 'common',
-    desc: 'Úsalas en la Tienda Especial rotativa.'
+    category: 'Curación',
+    desc: 'Hiperpoción y Cura Total para restaurar al máximo a tu equipo en combate.'
   },
   {
-    id: 'coins_med',
-    label: '+450 Monedas',
-    shortLabel: '+450 M',
+    id: 'MONEDAS_1000',
+    label: '1.000 Monedas',
+    shortLabel: '1000 M',
     color: '#b45309',
-    textColor: '#fffbeb',
-    weight: 17,
+    textColor: '#fef3c7',
+    weight: 25,
     tier: 'uncommon',
-    desc: 'Bolsa mediana de monedas retro.'
+    category: 'Economía',
+    desc: 'Monedas doradas retro para comprar en la Tienda.'
   },
   {
-    id: 'tickets_2',
-    label: '+2 Tickets de Ruleta',
-    shortLabel: '+2 TICKETS',
+    id: 'PIEDRA_EVOLUTIVA',
+    label: 'Piedra Evolutiva',
+    shortLabel: 'P. EVOL.',
+    color: '#1e3a8a',
+    textColor: '#dbeafe',
+    weight: 15,
+    tier: 'uncommon',
+    category: 'Evolutivo',
+    desc: 'Kit evolutivo con Caramelo Raro y +300 Monedas.'
+  },
+  {
+    id: 'CARAMELO_RARO',
+    label: 'Caramelo Raro',
+    shortLabel: 'C. RARO',
     color: '#4338ca',
-    textColor: '#eef2ff',
-    weight: 14,
-    tier: 'uncommon',
-    desc: 'Tiradas extra inmediatas para la Ruleta.'
-  },
-  {
-    id: 'box_christmas',
-    label: 'Caja Especial de Navidad',
-    shortLabel: 'CAJA NAV.',
-    color: '#0369a1',
-    textColor: '#e0f2fe',
-    weight: 12,
-    tier: 'rare',
-    desc: 'Caja Nevado (o Caja Dorada con suerte).'
-  },
-  {
-    id: 'broken_item',
-    label: 'Objeto Roto de Combate',
-    shortLabel: 'OBJ. ROTO',
-    color: '#991b1b',
-    textColor: '#fef2f2',
+    textColor: '#e0e7ff',
     weight: 10,
     tier: 'rare',
-    desc: 'Desbloquea un objeto roto exclusivo (o +800 M si ya los tienes).'
+    category: 'Entrenamiento',
+    desc: 'Caramelo especial que sube 1 nivel al instante a un Pokémon en Caja PC.'
   },
   {
-    id: 'coins_jackpot',
-    label: 'Bote Gordo: +1.500 Monedas',
-    shortLabel: 'BOTE 1500',
-    color: '#ca8a04',
-    textColor: '#141619',
+    id: 'HUEVO_MISTERIOSO',
+    label: 'Huevo Misterioso',
+    shortLabel: 'HUEVO ?',
+    color: '#0284c7',
+    textColor: '#e0f2fe',
     weight: 7,
-    tier: 'epic',
-    desc: '¡Bote dorado de monedas +1 Ficha de Actividad!'
+    tier: 'rare',
+    category: 'Especial',
+    desc: 'Eclosiona un Pokémon sorpresa especial + 1 Caja Dorada.'
   },
   {
-    id: 'shiny_legend',
-    label: 'Pokémon Shiny / Legendario',
-    shortLabel: 'SHINY ★',
+    id: 'GEMAS_500',
+    label: '500 Gemas',
+    shortLabel: '500 GEMAS',
+    color: '#047857',
+    textColor: '#d1fae5',
+    weight: 4,
+    tier: 'epic',
+    category: 'Economía',
+    desc: 'Lote supremo: +500 Monedas, +5 Fichas de Actividad y +2 Tickets de Ruleta.'
+  },
+  {
+    id: 'TICKET_SHINY',
+    label: 'Ticket Shiny',
+    shortLabel: 'TKT. SHINY',
     color: '#6b21a8',
     textColor: '#fde047',
-    weight: 4,
-    tier: 'jackpot',
-    desc: 'Premio máximo: Pokémon Shiny fuerte o Legendario Nv.55.'
+    weight: 3,
+    tier: 'epic',
+    category: 'Especial',
+    desc: 'Cápsula Shiny para transformar a tu Pokémon en Shiny en Caja PC.'
+  },
+  {
+    id: 'MASTER_BALL',
+    label: 'Master Ball',
+    shortLabel: 'MASTER BALL',
+    color: '#ca8a04',
+    textColor: '#141619',
+    weight: 1,
+    tier: 'legendary',
+    category: 'Captura',
+    desc: 'Captura infalible al 100% para cualquier Pokémon salvaje o legendario.'
   }
 ];
 
