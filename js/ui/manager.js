@@ -35,7 +35,7 @@ import { PMDSpritePlayer } from '../render/sprites.js';
 import { STORY_CHAPTERS, CINEMA_SCENES, getStageChapter, getStageIntroSceneId } from '../data/storyCinema.js';
 import { StoryCinemaPlayer } from './cinema.js';
 import { TouchControlsController } from './touchControls.js';
-import { LiveConfigService, verifyAdminPassword, ADMIN_PASS_HASH } from '../services/liveConfig.js';
+import { LiveConfigService } from '../services/liveConfig.js';
 
 const APP_VERSION = '1.5.0';
 
@@ -140,14 +140,9 @@ export class UIManager {
     this.handleHashRoute();
 
     this.liveConfig = new LiveConfigService();
-    this.isAdminAuthenticated = false;
-    this.isAdminBypassed = false;
-    this.lastCtrlCommaTime = 0;
-    this.adminSelectedTab = 'banner';
-    this.adminSelectedBannerStyle = 'info';
 
     this.liveConfig.subscribe((state, source) => this.handleLiveConfigUpdate(state, source));
-    this.initAdminAndLiveConfig();
+    this.initLiveConfig();
     this.applyLiveConfigUI();
 
     if (!this.data.meta.story.started && !String(window.location.hash || '').startsWith('#sala=')) {
@@ -622,20 +617,6 @@ export class UIManager {
     document.getElementById('btnResetSave').addEventListener('click', () => this.openConfirmResetSave());
 
     document.addEventListener('keydown', (e) => {
-      // Acceso secreto de Administrador: Control + , + , (< 600ms, ignorando repetición por tecla mantenida)
-      if (e.ctrlKey && (e.key === ',' || e.code === 'Comma') && !e.repeat) {
-        if (e.target && e.target.id === 'inputAdminPassword') return;
-        const now = Date.now();
-        if (this.lastCtrlCommaTime && (now - this.lastCtrlCommaTime) <= 600) {
-          this.lastCtrlCommaTime = 0;
-          e.preventDefault();
-          this.triggerAdminAccess();
-          return;
-        } else {
-          this.lastCtrlCommaTime = now;
-        }
-      }
-
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
       if (e.key.toLowerCase() === 'm') document.getElementById('btnMute').click();
       const anyModalOpen = !!document.querySelector('.modal-backdrop.open');
@@ -755,9 +736,6 @@ export class UIManager {
   }
 
   showScreen(name) {
-    if (this.isMaintenanceModeActiveForUser()) {
-      this.applyLiveConfigUI();
-    }
     if (name !== 'oak') this.destroyOakAnims();
     if (name !== 'party') this.stopPartyMinigames();
     if (name !== 'roulette') {
@@ -4829,12 +4807,6 @@ export class UIManager {
   }
 
   openMultiplayerScreen() {
-    if (this.isMaintenanceModeActiveForUser()) {
-      this.sound.playCancel();
-      this.showToast('MANTENIMIENTO ACTIVO', 'Los servidores online están en mantenimiento.');
-      this.applyLiveConfigUI();
-      return;
-    }
     if (this.data.playerTeam.length === 0) {
       this.randomizePlayerTeam(this.mpConfig.mode === 'coop' ? 2 : (this.mpConfig.format || 3));
     }
@@ -4869,12 +4841,6 @@ export class UIManager {
   }
 
   async createHostRoomAction() {
-    if (this.isMaintenanceModeActiveForUser()) {
-      this.sound.playCancel();
-      this.showToast('MANTENIMIENTO ACTIVO', 'Los servidores están cerrados por mantenimiento.');
-      this.applyLiveConfigUI();
-      return;
-    }
     const createBtn = document.getElementById('btnMpCreateHost');
     const joinBtn = document.getElementById('btnMpJoinGuest');
     if (createBtn) createBtn.disabled = true;
@@ -4896,12 +4862,6 @@ export class UIManager {
   }
 
   async joinGuestRoomFromInput() {
-    if (this.isMaintenanceModeActiveForUser()) {
-      this.sound.playCancel();
-      this.showToast('MANTENIMIENTO ACTIVO', 'Los servidores están cerrados por mantenimiento.');
-      this.applyLiveConfigUI();
-      return;
-    }
     const inp = document.getElementById('mpJoinCodeInput');
     const code = this.p2p.normalizeRoomCode(inp?.value || '');
     if (!code || code.length < 4) {
@@ -6632,86 +6592,34 @@ export class UIManager {
   }
 
   /* ========================================================================
-     GLOBAL NOTICE BANNER, SERVER MAINTENANCE & ADMIN PANEL (FIREBASE)
+     GLOBAL NOTICE BANNER
      ======================================================================== */
 
-  isMaintenanceModeActiveForUser() {
-    return Boolean(this.liveConfig?.isMaintenanceActive?.()) && !this.isAdminBypassed;
-  }
-
-  handleLiveConfigUpdate(state, source) {
+  handleLiveConfigUpdate() {
     this.applyLiveConfigUI();
-    if (document.getElementById('modal-admin-panel')?.classList.contains('open')) {
-      this.syncAdminPanelFields();
-    }
   }
 
   applyLiveConfigUI() {
     if (!this.liveConfig) return;
     const state = this.liveConfig.getState();
-
-    // 1. Banner superior de aviso global
     const bannerEl = document.getElementById('globalNoticeBanner');
     const badgeEl = document.getElementById('globalNoticeBadge');
     const textEl = document.getElementById('globalNoticeText');
+    if (!bannerEl || !badgeEl || !textEl) return;
 
-    if (bannerEl && badgeEl && textEl) {
-      if (this.liveConfig.isBannerActive()) {
-        const b = state.banner;
-        bannerEl.style.display = 'flex';
-        bannerEl.className = `global-notice-banner notice-${b.style || 'info'}`;
-        const labels = { info: 'INFO', event: 'EVENTO', alert: 'ALERTA' };
-        badgeEl.textContent = labels[b.style] || 'INFO';
-        textEl.textContent = b.text;
-      } else {
-        bannerEl.style.display = 'none';
-      }
-    }
-
-    // 2. Pantalla de cierre por mantenimiento
-    const maintOverlay = document.getElementById('screen-maintenance');
-    const maintMsg = document.getElementById('maintenanceDisplayMessage');
-    const maintEstBox = document.getElementById('maintenanceDetailsBox');
-    const maintEst = document.getElementById('maintenanceDisplayEstimate');
-    const bypassBanner = document.getElementById('adminBypassBanner');
-    const maintSyncStatus = document.getElementById('maintenanceSyncStatus');
-
-    const isMaint = this.liveConfig.isMaintenanceActive();
-
-    if (maintSyncStatus) {
-      const modeText = this.liveConfig.hasFirebaseConfig() ? 'Firebase (Online)' : 'Modo Local (Respaldo)';
-      maintSyncStatus.textContent = `Estado sincronizado: ${modeText}`;
-    }
-
-    if (isMaint) {
-      if (maintMsg) maintMsg.textContent = state.maintenance.message || 'Servidores temporalmente cerrados por mantenimiento.';
-      if (maintEstBox && maintEst) {
-        if (state.maintenance.estimatedReturn) {
-          maintEstBox.style.display = 'inline-flex';
-          maintEst.textContent = state.maintenance.estimatedReturn;
-        } else {
-          maintEstBox.style.display = 'none';
-        }
-      }
-
-      if (this.isAdminBypassed) {
-        if (maintOverlay) maintOverlay.style.display = 'none';
-        if (bypassBanner) bypassBanner.style.display = 'flex';
-      } else {
-        if (maintOverlay) maintOverlay.style.display = 'flex';
-        if (bypassBanner) bypassBanner.style.display = 'none';
-        if (this.p2p && this.p2p.status !== 'idle') {
-          this.p2p.leaveRoom('Servidores cerrados por mantenimiento.');
-        }
-      }
+    if (this.liveConfig.isBannerActive()) {
+      const b = state.banner;
+      bannerEl.style.display = 'flex';
+      bannerEl.className = `global-notice-banner notice-${b.style || 'info'}`;
+      const labels = { info: 'INFO', event: 'EVENTO', alert: 'ALERTA' };
+      badgeEl.textContent = labels[b.style] || 'INFO';
+      textEl.textContent = b.text;
     } else {
-      if (maintOverlay) maintOverlay.style.display = 'none';
-      if (bypassBanner) bypassBanner.style.display = 'none';
+      bannerEl.style.display = 'none';
     }
   }
 
-  initAdminAndLiveConfig() {
-    // Cerrar aviso localmente
+  initLiveConfig() {
     const btnDismissNotice = document.getElementById('btnDismissGlobalNotice');
     if (btnDismissNotice) {
       btnDismissNotice.addEventListener('click', () => {
@@ -6719,613 +6627,6 @@ export class UIManager {
         this.liveConfig.dismissBannerLocally();
         this.applyLiveConfigUI();
       });
-    }
-
-    // Botones del ribbon de bypass admin
-    const btnOpenAdminBypass = document.getElementById('btnOpenAdminPanelFromBypass');
-    if (btnOpenAdminBypass) {
-      btnOpenAdminBypass.addEventListener('click', () => {
-        this.sound.playClick();
-        this.openAdminPanel();
-      });
-    }
-    const btnLogoutAdmin = document.getElementById('btnLogoutAdmin');
-    if (btnLogoutAdmin) {
-      btnLogoutAdmin.addEventListener('click', () => {
-        this.sound.playCancel();
-        this.isAdminAuthenticated = false;
-        this.isAdminBypassed = false;
-        this.applyLiveConfigUI();
-        this.showToast('SESIÓN ADMIN CERRADA', 'Has salido del modo administrador.');
-      });
-    }
-
-    // Botones de la pantalla de mantenimiento
-    const btnMaintRetry = document.getElementById('btnMaintRetry');
-    if (btnMaintRetry) {
-      btnMaintRetry.addEventListener('click', async () => {
-        this.sound.playClick();
-        btnMaintRetry.disabled = true;
-        const st = await this.liveConfig.syncOnce();
-        btnMaintRetry.disabled = false;
-        this.applyLiveConfigUI();
-        if (!st.maintenance?.active) {
-          this.sound.playConfirm();
-          this.showToast('SERVIDORES ABIERTOS', '¡El mantenimiento ha finalizado!');
-        } else {
-          this.showToast('MANTENIMIENTO', 'Los servidores siguen en mantenimiento.');
-        }
-      });
-    }
-
-    // Formulario de autenticación admin
-    const btnSubmitAuth = document.getElementById('btnSubmitAdminAuth');
-    if (btnSubmitAuth) {
-      btnSubmitAuth.addEventListener('click', () => this.handleAdminAuthSubmit());
-    }
-    const formAuth = document.getElementById('formAdminAuth');
-    if (formAuth) {
-      formAuth.addEventListener('submit', (e) => {
-        e.preventDefault();
-        this.handleAdminAuthSubmit();
-      });
-    }
-    const inpPass = document.getElementById('inputAdminPassword');
-    if (inpPass) {
-      inpPass.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          this.handleAdminAuthSubmit();
-        }
-      });
-    }
-
-    // Pestañas del Panel Admin
-    document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const tab = btn.getAttribute('data-admintab');
-        this.switchAdminTab(tab);
-      });
-    });
-
-    // Controles de Banner en Panel Admin
-    const inpBanner = document.getElementById('adminBannerInputText');
-    if (inpBanner) {
-      inpBanner.addEventListener('input', () => this.updateAdminBannerPreview());
-    }
-    const btnStyleInfo = document.getElementById('btnStyleInfo');
-    const btnStyleEvent = document.getElementById('btnStyleEvent');
-    const btnStyleAlert = document.getElementById('btnStyleAlert');
-    if (btnStyleInfo) btnStyleInfo.addEventListener('click', () => this.setAdminBannerStyle('info'));
-    if (btnStyleEvent) btnStyleEvent.addEventListener('click', () => this.setAdminBannerStyle('event'));
-    if (btnStyleAlert) btnStyleAlert.addEventListener('click', () => this.setAdminBannerStyle('alert'));
-
-    const btnPublishBanner = document.getElementById('btnPublishBanner');
-    if (btnPublishBanner) {
-      btnPublishBanner.addEventListener('click', () => this.publishAdminBanner());
-    }
-    const btnRemoveBanner = document.getElementById('btnRemoveBanner');
-    if (btnRemoveBanner) {
-      btnRemoveBanner.addEventListener('click', () => this.removeAdminBanner());
-    }
-
-    // Controles de Mantenimiento en Panel Admin
-    const btnEnableMaint = document.getElementById('btnEnableMaintenance');
-    if (btnEnableMaint) {
-      btnEnableMaint.addEventListener('click', () => this.setAdminMaintenance(true));
-    }
-    const btnDisableMaint = document.getElementById('btnDisableMaintenance');
-    if (btnDisableMaint) {
-      btnDisableMaint.addEventListener('click', () => this.setAdminMaintenance(false));
-    }
-    const btnSaveMaintInfo = document.getElementById('btnSaveMaintInfo');
-    if (btnSaveMaintInfo) {
-      btnSaveMaintInfo.addEventListener('click', () => this.saveAdminMaintenanceInfo());
-    }
-    const btnPreviewMaint = document.getElementById('btnPreviewMaintScreen');
-    if (btnPreviewMaint) {
-      btnPreviewMaint.addEventListener('click', () => this.previewMaintenanceScreen());
-    }
-
-    // Controles de Firebase en Panel Admin
-    const btnTestFb = document.getElementById('btnTestFbConnection');
-    if (btnTestFb) {
-      btnTestFb.addEventListener('click', () => this.testFirebaseConnectionFromPanel());
-    }
-    const btnSaveFb = document.getElementById('btnSaveFbConfig');
-    if (btnSaveFb) {
-      btnSaveFb.addEventListener('click', () => this.saveFirebaseConfigFromPanel());
-    }
-    const btnClearFb = document.getElementById('btnClearFbConfig');
-    if (btnClearFb) {
-      btnClearFb.addEventListener('click', () => this.clearFirebaseConfigFromPanel());
-    }
-
-    // Herramientas de Testeo en Panel Admin
-    const btnCoins1k = document.getElementById('btnAdminAddCoins1k');
-    if (btnCoins1k) btnCoins1k.addEventListener('click', () => this.adminToolAddCoins(1000));
-    const btnCoins10k = document.getElementById('btnAdminAddCoins10k');
-    if (btnCoins10k) btnCoins10k.addEventListener('click', () => this.adminToolAddCoins(10000));
-    const btnResetCoins = document.getElementById('btnAdminResetCoins');
-    if (btnResetCoins) btnResetCoins.addEventListener('click', () => this.adminToolResetCoins());
-
-    const btnTokens10 = document.getElementById('btnAdminAddTokens10');
-    if (btnTokens10) btnTokens10.addEventListener('click', () => this.adminToolAddTokens(10));
-    const btnTokens50 = document.getElementById('btnAdminAddTokens50');
-    if (btnTokens50) btnTokens50.addEventListener('click', () => this.adminToolAddTokens(50));
-    const btnTokens200 = document.getElementById('btnAdminAddTokens200');
-    if (btnTokens200) btnTokens200.addEventListener('click', () => this.adminToolAddTokens(200));
-
-    const btnTickets5 = document.getElementById('btnAdminAddTickets5');
-    if (btnTickets5) btnTickets5.addEventListener('click', () => this.adminToolAddTickets(5));
-    const btnTickets20 = document.getElementById('btnAdminAddTickets20');
-    if (btnTickets20) btnTickets20.addEventListener('click', () => this.adminToolAddTickets(20));
-    const btnTickets50 = document.getElementById('btnAdminAddTickets50');
-    if (btnTickets50) btnTickets50.addEventListener('click', () => this.adminToolAddTickets(50));
-
-    const btnHealTeam = document.getElementById('btnAdminHealTeam');
-    if (btnHealTeam) btnHealTeam.addEventListener('click', () => this.adminToolHealTeam());
-    const btnUnlockBroken = document.getElementById('btnAdminUnlockBroken');
-    if (btnUnlockBroken) btnUnlockBroken.addEventListener('click', () => this.adminToolUnlockBroken());
-  }
-
-  triggerAdminAccess() {
-    if (this.isAdminAuthenticated) {
-      this.sound.playConfirm();
-      this.openAdminPanel();
-    } else {
-      this.sound.playClick();
-      const fb = document.getElementById('adminAuthFeedback');
-      if (fb) {
-        fb.style.display = 'none';
-        fb.textContent = '';
-      }
-      const inp = document.getElementById('inputAdminPassword');
-      if (inp) inp.value = '';
-      this.openModal('modal-admin-auth');
-      setTimeout(() => inp?.focus(), 120);
-    }
-  }
-
-  async handleAdminAuthSubmit() {
-    const inp = document.getElementById('inputAdminPassword');
-    const fb = document.getElementById('adminAuthFeedback');
-    const pass = inp?.value || '';
-
-    if (!pass) {
-      if (fb) {
-        fb.style.display = 'block';
-        fb.className = 'admin-feedback error';
-        fb.textContent = 'Por favor, introduce la contraseña.';
-      }
-      return;
-    }
-
-    const isValid = await verifyAdminPassword(pass);
-    if (isValid) {
-      this.isAdminAuthenticated = true;
-      this.isAdminBypassed = true;
-      this.closeAllModals();
-      this.applyLiveConfigUI();
-      this.sound.playJackpot();
-      this.showToast('MODO ADMIN DESBLOQUEADO', 'Bienvenido al panel de administración.');
-      this.openAdminPanel();
-    } else {
-      this.sound.playCancel();
-      if (fb) {
-        fb.style.display = 'block';
-        fb.className = 'admin-feedback error';
-        fb.textContent = 'Contraseña incorrecta. Acceso denegado.';
-      }
-      if (inp) {
-        inp.select();
-        inp.focus();
-      }
-    }
-  }
-
-  openAdminPanel() {
-    this.closeAllModals();
-    this.openModal('modal-admin-panel');
-    this.syncAdminPanelFields();
-  }
-
-  switchAdminTab(tabName) {
-    this.adminSelectedTab = tabName;
-    document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
-      btn.classList.toggle('active', btn.getAttribute('data-admintab') === tabName);
-    });
-
-    const sections = ['banner', 'maintenance', 'firebase', 'tools'];
-    for (const sec of sections) {
-      const el = document.getElementById(`adminSec-${sec}`);
-      if (el) el.style.display = sec === tabName ? 'flex' : 'none';
-    }
-    this.sound.playClick();
-  }
-
-  syncAdminPanelFields() {
-    const state = this.liveConfig.getState();
-    const cfg = this.liveConfig.firebaseConfig;
-
-    // Status badge
-    const badge = document.getElementById('adminLiveStatusBadge');
-    if (badge) {
-      if (this.liveConfig.hasFirebaseConfig()) {
-        const isConn = this.liveConfig.lastSyncStatus === 'connected';
-        badge.className = `status-chip ${isConn ? 'connected' : 'local'}`;
-        badge.textContent = isConn ? '● Firebase En Vivo' : '○ Firebase Configurado';
-      } else {
-        badge.className = 'status-chip local';
-        badge.textContent = '○ Respaldo Local';
-      }
-    }
-
-    // Banner tab
-    const bannerInput = document.getElementById('adminBannerInputText');
-    if (bannerInput && !bannerInput.dataset.userEditing) {
-      bannerInput.value = state.banner?.text || '';
-    }
-    this.adminSelectedBannerStyle = state.banner?.style || 'info';
-    this.updateAdminBannerPreview();
-
-    // Maintenance tab
-    const maintMsgInput = document.getElementById('adminMaintInputMsg');
-    if (maintMsgInput && !maintMsgInput.dataset.userEditing) {
-      maintMsgInput.value = state.maintenance?.message || '';
-    }
-    const maintEstInput = document.getElementById('adminMaintInputEstimate');
-    if (maintEstInput && !maintEstInput.dataset.userEditing) {
-      maintEstInput.value = state.maintenance?.estimatedReturn || '';
-    }
-    const maintStateText = document.getElementById('adminMaintStateText');
-    if (maintStateText) {
-      const isMaint = state.maintenance?.active;
-      maintStateText.textContent = isMaint ? 'CERRADO POR MANTENIMIENTO' : 'ABIERTO Y OPERATIVO';
-      maintStateText.style.color = isMaint ? '#ef4444' : '#4ade80';
-    }
-
-    // Firebase tab
-    const dbUrlInp = document.getElementById('adminFbDbUrl');
-    const apiKeyInp = document.getElementById('adminFbApiKey');
-    const projIdInp = document.getElementById('adminFbProjectId');
-    const projNumInp = document.getElementById('adminFbProjectNum');
-    const authDomInp = document.getElementById('adminFbAuthDomain');
-    const appIdInp = document.getElementById('adminFbAppId');
-
-    if (dbUrlInp) dbUrlInp.value = cfg.databaseURL || '';
-    if (apiKeyInp) apiKeyInp.value = cfg.apiKey || '';
-    if (projIdInp) projIdInp.value = cfg.projectId || 'pokeclasics-free';
-    if (projNumInp) projNumInp.value = cfg.projectNumber || '891008734429';
-    if (authDomInp) authDomInp.value = cfg.authDomain || 'pokeclasics-free.firebaseapp.com';
-    if (appIdInp) appIdInp.value = cfg.appId || '';
-  }
-
-  setAdminBannerStyle(style) {
-    this.adminSelectedBannerStyle = style;
-    this.updateAdminBannerPreview();
-    this.sound.playClick();
-  }
-
-  updateAdminBannerPreview() {
-    const text = document.getElementById('adminBannerInputText')?.value || 'Texto de ejemplo del anuncio global...';
-    const preview = document.getElementById('adminBannerPreview');
-    const badge = document.getElementById('adminPreviewBadge');
-    const previewText = document.getElementById('adminPreviewText');
-    const style = this.adminSelectedBannerStyle || 'info';
-
-    if (preview) {
-      preview.className = `global-notice-banner notice-${style}`;
-    }
-    if (badge) {
-      const labels = { info: 'INFO', event: 'EVENTO', alert: 'ALERTA' };
-      badge.textContent = labels[style] || 'INFO';
-    }
-    if (previewText) {
-      previewText.textContent = text;
-    }
-
-    // Highlight selected button
-    const btnInfo = document.getElementById('btnStyleInfo');
-    const btnEvent = document.getElementById('btnStyleEvent');
-    const btnAlert = document.getElementById('btnStyleAlert');
-    if (btnInfo) btnInfo.style.background = style === 'info' ? '#1d4ed8' : '';
-    if (btnEvent) btnEvent.style.background = style === 'event' ? '#7e22ce' : '';
-    if (btnAlert) btnAlert.style.background = style === 'alert' ? '#b91c1c' : '';
-  }
-
-  async publishAdminBanner() {
-    const text = document.getElementById('adminBannerInputText')?.value?.trim();
-    const fb = document.getElementById('adminBannerFeedback');
-    if (!text) {
-      if (fb) {
-        fb.style.display = 'block';
-        fb.className = 'admin-feedback error';
-        fb.textContent = 'Introduce un texto para el anuncio antes de publicar.';
-      }
-      this.sound.playCancel();
-      return;
-    }
-
-    const currentState = this.liveConfig.getState();
-    const newState = {
-      ...currentState,
-      banner: {
-        active: true,
-        text,
-        style: this.adminSelectedBannerStyle || 'info',
-        updatedAt: Date.now()
-      }
-    };
-
-    const res = await this.liveConfig.publishStateToRemote(newState);
-    this.sound.playConfirm();
-    if (fb) {
-      fb.style.display = 'block';
-      fb.className = 'admin-feedback success';
-      fb.textContent = `¡Anuncio global publicado en vivo! (${res.message || 'Sincronizado'})`;
-    }
-    this.applyLiveConfigUI();
-  }
-
-  async removeAdminBanner() {
-    const fb = document.getElementById('adminBannerFeedback');
-    const currentState = this.liveConfig.getState();
-    const newState = {
-      ...currentState,
-      banner: {
-        active: false,
-        text: '',
-        style: this.adminSelectedBannerStyle || 'info',
-        updatedAt: Date.now()
-      }
-    };
-
-    const res = await this.liveConfig.publishStateToRemote(newState);
-    this.sound.playConfirm();
-    if (fb) {
-      fb.style.display = 'block';
-      fb.className = 'admin-feedback success';
-      fb.textContent = 'El anuncio global ha sido desactivado y retirado.';
-    }
-    this.applyLiveConfigUI();
-  }
-
-  async setAdminMaintenance(active) {
-    const msg = document.getElementById('adminMaintInputMsg')?.value?.trim() ||
-      'Estamos realizando tareas de mantenimiento y optimización. Volvemos enseguida.';
-    const estimate = document.getElementById('adminMaintInputEstimate')?.value?.trim() || '';
-    const fb = document.getElementById('adminMaintFeedback');
-
-    const currentState = this.liveConfig.getState();
-    const newState = {
-      ...currentState,
-      maintenance: {
-        active: Boolean(active),
-        message: msg,
-        estimatedReturn: estimate,
-        updatedAt: Date.now()
-      }
-    };
-
-    const res = await this.liveConfig.publishStateToRemote(newState);
-    this.sound.playConfirm();
-    if (fb) {
-      fb.style.display = 'block';
-      fb.className = 'admin-feedback success';
-      fb.textContent = active
-        ? 'Cierre de servidores por mantenimiento ACTIVADO en tiempo real.'
-        : 'Servidores ABIERTOS con éxito. Los jugadores pueden acceder.';
-    }
-    this.syncAdminPanelFields();
-    this.applyLiveConfigUI();
-  }
-
-  async saveAdminMaintenanceInfo() {
-    const msg = document.getElementById('adminMaintInputMsg')?.value?.trim() || '';
-    const estimate = document.getElementById('adminMaintInputEstimate')?.value?.trim() || '';
-    const fb = document.getElementById('adminMaintFeedback');
-
-    const currentState = this.liveConfig.getState();
-    const newState = {
-      ...currentState,
-      maintenance: {
-        ...currentState.maintenance,
-        message: msg,
-        estimatedReturn: estimate,
-        updatedAt: Date.now()
-      }
-    };
-
-    await this.liveConfig.publishStateToRemote(newState);
-    this.sound.playConfirm();
-    if (fb) {
-      fb.style.display = 'block';
-      fb.className = 'admin-feedback success';
-      fb.textContent = 'Mensaje y tiempo estimado de mantenimiento guardados.';
-    }
-    this.applyLiveConfigUI();
-  }
-
-  previewMaintenanceScreen() {
-    this.sound.playClick();
-    const maintOverlay = document.getElementById('screen-maintenance');
-    if (!maintOverlay) return;
-    this.closeAllModals();
-    maintOverlay.style.display = 'flex';
-    this.showToast('PREVISUALIZACIÓN', 'Así ven los jugadores la pantalla de mantenimiento. Pulsa Acceso Admin para volver.');
-  }
-
-  async testFirebaseConnectionFromPanel() {
-    const fb = document.getElementById('adminFbFeedback');
-    const cfg = {
-      databaseURL: document.getElementById('adminFbDbUrl')?.value?.trim() || 'https://pokeclasics-free-default-rtdb.firebaseio.com',
-      apiKey: document.getElementById('adminFbApiKey')?.value?.trim(),
-      projectId: document.getElementById('adminFbProjectId')?.value?.trim() || 'pokeclasics-free',
-      projectNumber: document.getElementById('adminFbProjectNum')?.value?.trim() || '891008734429',
-      authDomain: document.getElementById('adminFbAuthDomain')?.value?.trim() || 'pokeclasics-free.firebaseapp.com',
-      appId: document.getElementById('adminFbAppId')?.value?.trim()
-    };
-
-    if (fb) {
-      fb.style.display = 'block';
-      fb.className = 'admin-feedback';
-      fb.textContent = 'Probando conexión con Firebase...';
-    }
-
-    const res = await this.liveConfig.testConnection(cfg);
-    if (res.ok) {
-      this.sound.playConfirm();
-      if (fb) {
-        fb.className = 'admin-feedback success';
-        fb.textContent = `✓ ${res.message}`;
-      }
-    } else {
-      this.sound.playCancel();
-      if (fb) {
-        fb.className = 'admin-feedback error';
-        fb.textContent = `✗ ${res.error}`;
-      }
-    }
-  }
-
-  async saveFirebaseConfigFromPanel() {
-    const fb = document.getElementById('adminFbFeedback');
-    const cfg = {
-      databaseURL: document.getElementById('adminFbDbUrl')?.value?.trim() || 'https://pokeclasics-free-default-rtdb.firebaseio.com',
-      apiKey: document.getElementById('adminFbApiKey')?.value?.trim(),
-      projectId: document.getElementById('adminFbProjectId')?.value?.trim() || 'pokeclasics-free',
-      projectNumber: document.getElementById('adminFbProjectNum')?.value?.trim() || '891008734429',
-      authDomain: document.getElementById('adminFbAuthDomain')?.value?.trim() || 'pokeclasics-free.firebaseapp.com',
-      appId: document.getElementById('adminFbAppId')?.value?.trim()
-    };
-
-    this.liveConfig.saveFirebaseConfig(cfg);
-    const res = await this.liveConfig.publishStateToRemote(this.liveConfig.getState());
-    this.sound.playJackpot();
-    if (fb) {
-      fb.style.display = 'block';
-      fb.className = 'admin-feedback success';
-      fb.textContent = `Credenciales de Firebase guardadas. ${res.message || 'Sincronizado.'}`;
-    }
-    this.syncAdminPanelFields();
-    this.applyLiveConfigUI();
-  }
-
-  clearFirebaseConfigFromPanel() {
-    const fb = document.getElementById('adminFbFeedback');
-    this.liveConfig.clearFirebaseConfig();
-    this.sound.playCancel();
-
-    document.getElementById('adminFbDbUrl').value = '';
-    document.getElementById('adminFbApiKey').value = '';
-    document.getElementById('adminFbProjectId').value = '';
-    document.getElementById('adminFbAuthDomain').value = '';
-    document.getElementById('adminFbAppId').value = '';
-
-    if (fb) {
-      fb.style.display = 'block';
-      fb.className = 'admin-feedback success';
-      fb.textContent = 'Credenciales eliminadas. El juego ha regresado a modo de respaldo local.';
-    }
-    this.syncAdminPanelFields();
-    this.applyLiveConfigUI();
-  }
-
-  adminToolAddCoins(amount) {
-    this.data.addCoins(amount);
-    this.sound.playBuy();
-    this.updateGlobalCounters();
-    const fb = document.getElementById('adminToolsFeedback');
-    if (fb) {
-      fb.style.display = 'block';
-      fb.className = 'admin-feedback success';
-      fb.textContent = `+${amount.toLocaleString('es-ES')} monedas añadidas. Saldo actual: ${this.formatNumber(this.data.meta.coins)}`;
-    }
-  }
-
-  adminToolResetCoins() {
-    this.data.meta.coins = 0;
-    this.data.saveMeta();
-    this.sound.playCancel();
-    this.updateGlobalCounters();
-    const fb = document.getElementById('adminToolsFeedback');
-    if (fb) {
-      fb.style.display = 'block';
-      fb.className = 'admin-feedback';
-      fb.textContent = 'Monedas restablecidas a 0.';
-    }
-  }
-
-  adminToolAddTokens(amount) {
-    this.data.addActivityTokens(amount);
-    this.sound.playBuy();
-    this.updateGlobalCounters();
-    const fb = document.getElementById('adminToolsFeedback');
-    if (fb) {
-      fb.style.display = 'block';
-      fb.className = 'admin-feedback success';
-      fb.textContent = `+${amount} Fichas de Actividad añadidas. Saldo actual: ${this.formatNumber(this.data.meta.activityTokens)}`;
-    }
-  }
-
-  adminToolAddTickets(amount) {
-    this.data.addTickets(amount);
-    this.sound.playJackpot();
-    this.updateGlobalCounters();
-    const fb = document.getElementById('adminToolsFeedback');
-    if (fb) {
-      fb.style.display = 'block';
-      fb.className = 'admin-feedback success';
-      fb.textContent = `+${amount} Tickets de Ruleta añadidos. Saldo actual: ${this.formatNumber(this.data.meta.rouletteTickets)}`;
-    }
-  }
-
-  adminToolHealTeam() {
-    let healed = 0;
-    const healList = (list) => {
-      for (const p of list || []) {
-        if (!p) continue;
-        p.hp = p.maxHp || p.hp || 100;
-        p.status = null;
-        p.statusTurns = 0;
-        healed++;
-      }
-    };
-    healList(this.data.party);
-    healList(this.data.storyTeam);
-    healList(this.engine?.playerParty);
-    this.data.saveParty();
-    this.data.saveStoryTeam();
-    this.sound.playVictory();
-    const fb = document.getElementById('adminToolsFeedback');
-    if (fb) {
-      fb.style.display = 'block';
-      fb.className = 'admin-feedback success';
-      fb.textContent = `¡Equipo curado al 100% PS y estados alterados curados (${healed} Pokémon)!`;
-    }
-  }
-
-  adminToolUnlockBroken() {
-    this.data.meta.broken = this.data.meta.broken || {};
-    const brokenKeys = [
-      'uncappedBoosts',
-      'comboChain',
-      'doubleStrike',
-      'weatherDominance',
-      'lethalItems',
-      'priorityOverload'
-    ];
-    for (const k of brokenKeys) {
-      this.data.meta.broken[k] = true;
-    }
-    this.data.saveMeta();
-    this.sound.playJackpot();
-    const fb = document.getElementById('adminToolsFeedback');
-    if (fb) {
-      fb.style.display = 'block';
-      fb.className = 'admin-feedback success';
-      fb.textContent = '¡Todas las mecánicas rotas han sido desbloqueadas!';
     }
   }
 }
